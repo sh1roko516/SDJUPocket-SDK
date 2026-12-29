@@ -1,0 +1,7 @@
+{
+  "type": "group",
+  "children": [
+    {"type": "nextCourse"},
+    {"type": "openPage", "page": "agenda"}
+  ]
+}

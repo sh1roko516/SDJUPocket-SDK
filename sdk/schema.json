@@ -1,0 +1,1069 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "口袋电机声明式插件 API 1–5",
+  "description": "入口为 manifest.json，视图文件入口为 #/$defs/View。离线模拟消息不放入包内。",
+  "$ref": "#/$defs/Manifest",
+  "x-protocol": {
+    "sdk": "0.6.0",
+    "api": 5,
+    "kind": "declarative",
+    "compatibility": "各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5。只提高 api.max 不会开启新功能。",
+    "limits": {
+      "archiveBytes": 4194304,
+      "expandedBytes": 8388608,
+      "entries": 256,
+      "manifestBytes": 65536,
+      "viewBytes": 131072,
+      "resourceBytes": 2048,
+      "viewDepth": 16,
+      "nodes": 64,
+      "jsonDepth": 34,
+      "jsonValues": 4096,
+      "stringUnits": 512,
+      "integer": 2147483647
+    },
+    "capabilities": [
+      {
+        "id": "manifest",
+        "version": "1",
+        "since": "1",
+        "status": "稳定",
+        "permission": "无",
+        "scope": "整个包",
+        "limits": "单包 1–8 张卡，版本为非负整数三元组",
+        "errors": [
+          "JSON",
+          "FIELD",
+          "LIMIT",
+          "INCOMPATIBLE"
+        ]
+      },
+      {
+        "id": "View",
+        "version": "1",
+        "since": "1",
+        "status": "稳定",
+        "permission": "静态组件无权限",
+        "scope": "单张卡",
+        "limits": "只允许内联树，无视图引用、循环、表达式、脚本和 HTML。按钮由宿主处理",
+        "errors": [
+          "FIELD",
+          "REFERENCE",
+          "LIMIT"
+        ]
+      },
+      {
+        "id": "academic.exams",
+        "version": "1.0.0",
+        "since": "1",
+        "status": "稳定",
+        "permission": "academic.exams.read",
+        "scope": "当前账号与插件授权",
+        "limits": "nextExam 只显示宿主格式化的一场考试，openExams 只打开宿主考试页。无分页、轮询、缓存时间查询和原始记录导出。撤权时同时停用插件并隐藏所有卡片",
+        "errors": [
+          "DEPENDENCY",
+          "INCOMPATIBLE",
+          "denied",
+          "offline",
+          "unavailable"
+        ]
+      },
+      {
+        "id": "schedule.next",
+        "version": "1.0.0",
+        "since": "2",
+        "status": "稳定",
+        "permission": "schedule.next.read",
+        "scope": "当前账号与插件授权",
+        "limits": "nextCourse 仅显示本地课表中下一节课的课程名和开始时间，无教师、地点、原始记录、联网或导航。撤权时停用插件并隐藏其卡片",
+        "errors": [
+          "DEPENDENCY",
+          "INCOMPATIBLE",
+          "denied",
+          "empty"
+        ]
+      },
+      {
+        "id": "pages",
+        "version": "1",
+        "since": "3",
+        "status": "稳定",
+        "permission": "无新权限",
+        "scope": "本插件内的页面和概览入口",
+        "limits": "每包 1–4 个页面，每页按顺序复用 1–8 张不同卡片。页面中的卡片不可含 openPage。授权与停用对整个包生效",
+        "errors": [
+          "FIELD",
+          "INCOMPATIBLE",
+          "REFERENCE",
+          "LIMIT"
+        ]
+      },
+      {
+        "id": "study.assignments",
+        "version": "1.0.0",
+        "since": "5",
+        "status": "稳定",
+        "permission": "study.assignments.read",
+        "scope": "当前账号与插件授权",
+        "limits": "nextAssignment 仅展示待交数量和最早截止的一份作业摘要。无原始列表、正文、链接、跳转或提交。撤权时停用整个插件",
+        "errors": [
+          "DEPENDENCY",
+          "INCOMPATIBLE",
+          "denied",
+          "offline",
+          "unavailable",
+          "empty",
+          "logged-out",
+          "stale"
+        ]
+      },
+      {
+        "id": "Preview",
+        "version": "1",
+        "since": "SDK 0.1.0",
+        "status": "实验",
+        "permission": "无账号，纯合成数据",
+        "scope": "本地离线预览",
+        "limits": "按给定时钟重放至多 16 帧，无宿主消息接口。支持状态独立于授权状态",
+        "errors": [
+          "denied",
+          "offline",
+          "unavailable",
+          "empty",
+          "logged-out",
+          "stale"
+        ]
+      }
+    ],
+    "unsupported": [
+      "课表明细、成绩和实时 GPA 数据",
+      "自定义表单、自由表达式与插件私有存储",
+      "运行时能力枚举、外部脚本与联网",
+      "通用动作、分页读取与主动刷新"
+    ],
+    "errors": {
+      "ARCHIVE": [
+        false,
+        "包结构、压缩或 CRC 错误。使用 build 重新生成"
+      ],
+      "JSON": [
+        false,
+        "改用无 BOM 的 UTF-8、唯一键和无符号十进制整数"
+      ],
+      "FIELD": [
+        false,
+        "检查字段、取值或组件类型并移除未支持项"
+      ],
+      "REFERENCE": [
+        false,
+        "核对清单、视图与资源，删除多余文件或补齐引用"
+      ],
+      "DEPENDENCY": [
+        false,
+        "核对能力依赖、权限与实际使用情况"
+      ],
+      "INCOMPATIBLE": [
+        false,
+        "检查 API 和能力版本，使用兼容的宿主或插件版本"
+      ],
+      "LIMIT": [
+        false,
+        "缩减数量、层级或字节数"
+      ],
+      "denied": [
+        false,
+        "当前账号无授权，前往扩展管理核对权限"
+      ],
+      "offline": [
+        true,
+        "连接恢复后在宿主内刷新"
+      ],
+      "unavailable": [
+        true,
+        "等待数据源恢复后在宿主内重试"
+      ],
+      "empty": [
+        false,
+        "暂无符合条件的记录，可在宿主检查课表、考试安排或待交作业"
+      ],
+      "logged-out": [
+        false,
+        "登录学习通后查看待交作业"
+      ],
+      "stale": [
+        true,
+        "上次结果，更新失败。可在学习页刷新"
+      ]
+    }
+  },
+  "$defs": {
+    "Manifest": {
+      "type": "object",
+      "description": "插件清单",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "96 字符内的小写点分 ID，至少两段。保留 host. 和 official. 前缀",
+          "maxLength": 96,
+          "pattern": "^(?!host\\.|official\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "展示名称，默认取 id",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-plain": true
+        },
+        "source": {
+          "type": "string",
+          "description": "作者声明的来源标识，默认 local，不证明发布者身份",
+          "pattern": "^[a-z][a-z0-9._-]{0,95}$"
+        },
+        "version": {
+          "type": "string",
+          "description": "三段非负整数，各段上限 2147483647，不允许多余前导零",
+          "pattern": "^(0|[1-9][0-9]{0,9})(\\.(0|[1-9][0-9]{0,9})){2}$"
+        },
+        "kind": {
+          "type": "string",
+          "description": "仅声明式",
+          "const": "declarative"
+        },
+        "api": {
+          "$ref": "#/$defs/Api"
+        },
+        "requires": {
+          "$ref": "#/$defs/Requirements"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "考试、下一节课或待交作业的读取权限，须与能力和 API 下限匹配",
+            "enum": [
+              "academic.exams.read",
+              "schedule.next.read",
+              "study.assignments.read"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 3,
+          "description": "与 requires 和组件使用一一对应。声明不等于授权",
+          "uniqueItems": true
+        },
+        "network": {
+          "type": "array",
+          "maxItems": 0,
+          "description": "固定为空数组"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourcePath"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "description": "可选，列出所有使用的文本资源",
+          "uniqueItems": true
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "插件贡献的卡片"
+        },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Page"
+          },
+          "description": "可选的插件页面，要求 api.min 至少为 3"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "kind",
+        "api",
+        "requires",
+        "permissions",
+        "network",
+        "cards"
+      ],
+      "additionalProperties": false
+    },
+    "Api": {
+      "type": "object",
+      "description": "宿主 API 闭区间，须覆盖 1、2、3、4 或 5。下限不能超过上限",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "包含下限"
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "包含上限"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "Requirements": {
+      "type": "object",
+      "description": "能力范围，零权限时使用空对象",
+      "properties": {
+        "academic.exams": {
+          "type": "string",
+          "description": "单个 ASCII 空格分隔，左闭右开，须覆盖 1.0.0，例如 >=1.0.0 <2.0.0",
+          "pattern": "^>=[0-9.]+ <[0-9.]+$"
+        },
+        "schedule.next": {
+          "type": "string",
+          "description": "API 2 起，单个 ASCII 空格分隔，左闭右开，须覆盖 1.0.0，例如 >=1.0.0 <2.0.0",
+          "pattern": "^>=[0-9.]+ <[0-9.]+$"
+        },
+        "study.assignments": {
+          "type": "string",
+          "description": "API 5 起，单个 ASCII 空格分隔，左闭右开，须覆盖 1.0.0，例如 >=1.0.0 <2.0.0",
+          "pattern": "^>=[0-9.]+ <[0-9.]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Card": {
+      "type": "object",
+      "description": "单张卡片",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "包内唯一，运行标识为 插件ID/卡片ID",
+          "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+        },
+        "title": {
+          "type": "string",
+          "description": "标题，默认取插件名",
+          "minLength": 1,
+          "maxLength": 64,
+          "x-plain": true
+        },
+        "view": {
+          "type": "string",
+          "description": "本包内的视图 JSON，允许多张卡引用同一文件",
+          "pattern": "^views/[a-z][a-z0-9_-]{0,47}\\.json$"
+        },
+        "settings": {
+          "$ref": "#/$defs/Settings"
+        }
+      },
+      "required": [
+        "id",
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "ResourcePath": {
+      "type": "string",
+      "description": "引用清单内已声明的单行 UTF-8 文本文件。可省略末尾换行",
+      "pattern": "^resources/[a-z][a-z0-9_-]{0,47}\\.txt$"
+    },
+    "View": {
+      "description": "递归组件树，无跨视图引用。静态文案在 text 和 resource 中二选一，用户备注仅由 settingText 渲染",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Container"
+        },
+        {
+          "$ref": "#/$defs/Label"
+        },
+        {
+          "$ref": "#/$defs/Progress"
+        },
+        {
+          "$ref": "#/$defs/NextExam"
+        },
+        {
+          "$ref": "#/$defs/NextCourse"
+        },
+        {
+          "$ref": "#/$defs/Button"
+        },
+        {
+          "$ref": "#/$defs/OpenPage"
+        },
+        {
+          "$ref": "#/$defs/IfSetting"
+        },
+        {
+          "$ref": "#/$defs/SettingText"
+        },
+        {
+          "$ref": "#/$defs/NextAssignment"
+        }
+      ]
+    },
+    "Container": {
+      "type": "object",
+      "description": "分组或列表",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "group",
+            "list"
+          ],
+          "description": "组件类型"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/View"
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "description": "按顺序展示的子组件"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "Label": {
+      "type": "object",
+      "description": "标题、正文或状态。提供清晰的可读文字",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "title",
+            "text",
+            "status"
+          ],
+          "description": "组件类型"
+        },
+        "text": {
+          "type": "string",
+          "description": "行内纯文本",
+          "minLength": 1,
+          "maxLength": 512,
+          "x-plain": true
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourcePath"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "resource"
+          ]
+        }
+      ]
+    },
+    "Progress": {
+      "type": "object",
+      "description": "进度条，文字说明用途",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "progress"
+          ],
+          "description": "组件类型"
+        },
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "整数百分比"
+        },
+        "text": {
+          "type": "string",
+          "description": "行内纯文本",
+          "minLength": 1,
+          "maxLength": 512,
+          "x-plain": true
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourcePath"
+        }
+      },
+      "required": [
+        "type",
+        "percent"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "resource"
+          ]
+        }
+      ]
+    },
+    "NextExam": {
+      "type": "object",
+      "description": "需考试读取授权。按 Asia/Shanghai 选择下场考试，科目名最多 80 个 UTF-16 码元。倒计时取整到分钟，满一天取整到小时。缺失时由宿主显示空态或来源状态",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "nextExam"
+          ],
+          "description": "组件类型"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "NextCourse": {
+      "type": "object",
+      "description": "API 2 起，需下一节课读取授权。宿主按 Asia/Shanghai 取今天或明天尚未开始的下一节课，展示单行课程名（最多 80 个 UTF-16 码元）及 M月d日 HH:mm。无后续课程或缺少本地课表时显示空态",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "nextCourse"
+          ],
+          "description": "组件类型"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Button": {
+      "type": "object",
+      "description": "打开宿主考试页，需要考试读取授权",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "button"
+          ],
+          "description": "组件类型"
+        },
+        "action": {
+          "type": "string",
+          "description": "宿主动作",
+          "const": "openExams"
+        },
+        "text": {
+          "type": "string",
+          "description": "行内纯文本",
+          "minLength": 1,
+          "maxLength": 512,
+          "x-plain": true
+        },
+        "resource": {
+          "$ref": "#/$defs/ResourcePath"
+        }
+      },
+      "required": [
+        "type",
+        "action"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "resource"
+          ]
+        }
+      ]
+    },
+    "Preview": {
+      "type": "object",
+      "description": "离线模拟器的单帧消息，仅使用合成数据。考试、课程和作业结果相互独立",
+      "properties": {
+        "fixture": {
+          "type": "string",
+          "description": "合成场景",
+          "enum": [
+            "exams-empty",
+            "exams-next",
+            "offline",
+            "revoked",
+            "cross-term",
+            "long-title",
+            "source-unavailable",
+            "courses-next",
+            "courses-tomorrow",
+            "courses-empty",
+            "assignments-next",
+            "assignments-estimated",
+            "assignments-empty",
+            "assignments-logged-out",
+            "assignments-boundary",
+            "assignments-stale"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "description": "带 UTC 偏移的 ISO 8601 时间，秒的小数部分最多 6 位，统一展示为 +08:00"
+        },
+        "authorization": {
+          "type": "string",
+          "description": "本帧合成授权状态",
+          "enum": [
+            "granted",
+            "denied",
+            "none"
+          ]
+        },
+        "result": {
+          "type": "string",
+          "description": "取可见考试、课程、作业中的首个结果，静态卡返回 ok，撤权返回 denied",
+          "enum": [
+            "ok",
+            "empty",
+            "denied",
+            "offline",
+            "unavailable",
+            "logged-out",
+            "stale"
+          ]
+        },
+        "exam": {
+          "type": "string",
+          "description": "合成考试显示文案，缺失时不保留旧文案"
+        },
+        "courseResult": {
+          "type": "string",
+          "description": "仅在包内使用 nextCourse 时提供此项，独立于考试结果",
+          "enum": [
+            "ok",
+            "empty",
+            "denied"
+          ]
+        },
+        "course": {
+          "type": "string",
+          "description": "合成课程显示文案，缺失时不保留旧文案"
+        },
+        "assignmentResult": {
+          "type": "string",
+          "description": "仅在有可见 nextAssignment 时提供，更新失败但有上次结果时为 stale，即使旧作业均已到期",
+          "enum": [
+            "ok",
+            "empty",
+            "denied",
+            "offline",
+            "unavailable",
+            "logged-out",
+            "stale"
+          ]
+        },
+        "assignment": {
+          "$ref": "#/$defs/PreviewAssignment"
+        }
+      },
+      "required": [
+        "fixture",
+        "at",
+        "authorization",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "Page": {
+      "type": "object",
+      "description": "在更多中提供的独立页面，用户可选择添加为工作区快捷动作",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "maxLength": 48,
+          "description": "包内唯一的页面标识。插件ID/page.页面ID 总长不超过 96 个字符"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "x-plain": true,
+          "description": "页面标题，由宿主标明插件来源"
+        },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "description": "本包内卡片的局部 ID",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+          },
+          "uniqueItems": true,
+          "description": "按给定顺序展示已有卡片，不能包含打开插件页面的组件"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "cards"
+      ],
+      "additionalProperties": false
+    },
+    "OpenPage": {
+      "type": "object",
+      "description": "API 3 起。概览卡可打开本插件声明的页面，按钮标题由宿主生成。不能指定网址、跨插件跳转或传递参数",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "openPage"
+          ],
+          "description": "组件类型"
+        },
+        "page": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "maxLength": 48,
+          "description": "目标页面的局部 ID"
+        }
+      },
+      "required": [
+        "type",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "SettingKey": {
+      "type": "string",
+      "description": "卡片内的稳定设置标识或单选项标识",
+      "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+    },
+    "Settings": {
+      "type": "object",
+      "description": "API 4 起。逐张配置，字段必须在本卡视图中使用。与包版本和宿主 API 独立",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "配置版本，变更字段结构时递增"
+        },
+        "fields": {
+          "type": "array",
+          "description": "宿主按声明顺序显示。标识和去除首尾空白后的标题均不可重复",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/SettingField"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "SettingField": {
+      "description": "固定类型。不接受凭据、任意输入控件或执行回调",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ToggleField"
+        },
+        {
+          "$ref": "#/$defs/ChoiceField"
+        },
+        {
+          "$ref": "#/$defs/TextField"
+        }
+      ]
+    },
+    "ToggleField": {
+      "type": "object",
+      "description": "开关",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "字段类型",
+          "enum": [
+            "toggle"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/SettingKey"
+        },
+        "label": {
+          "type": "string",
+          "description": "设置标题",
+          "minLength": 1,
+          "maxLength": 32,
+          "x-plain": true
+        },
+        "default": {
+          "type": "string",
+          "description": "初始开关状态",
+          "enum": [
+            "on",
+            "off"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "ChoiceField": {
+      "type": "object",
+      "description": "单选",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "字段类型",
+          "enum": [
+            "choice"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/SettingKey"
+        },
+        "label": {
+          "type": "string",
+          "description": "设置标题",
+          "minLength": 1,
+          "maxLength": 32,
+          "x-plain": true
+        },
+        "default": {
+          "$ref": "#/$defs/SettingKey"
+        },
+        "options": {
+          "type": "array",
+          "description": "选项标识和去除首尾空白后的标题均不可重复，默认值须匹配一个选项标识",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/ChoiceOption"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "default",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "TextField": {
+      "type": "object",
+      "description": "短备注",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "字段类型",
+          "enum": [
+            "text"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/SettingKey"
+        },
+        "label": {
+          "type": "string",
+          "description": "设置标题",
+          "minLength": 1,
+          "maxLength": 32,
+          "x-plain": true
+        },
+        "default": {
+          "type": "string",
+          "description": "初始文案",
+          "minLength": 1,
+          "maxLength": 80,
+          "x-plain": true
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "ChoiceOption": {
+      "type": "object",
+      "description": "单选项",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SettingKey"
+        },
+        "label": {
+          "type": "string",
+          "description": "选项文案",
+          "minLength": 1,
+          "maxLength": 24,
+          "x-plain": true
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "IfSetting": {
+      "type": "object",
+      "description": "API 4 起。仅在开关或单选字段等于指定值时显示分组。所有分支都接受完整校验",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "组件类型",
+          "enum": [
+            "ifSetting"
+          ]
+        },
+        "field": {
+          "$ref": "#/$defs/SettingKey"
+        },
+        "equals": {
+          "type": "string",
+          "description": "on、off 或已声明的单选项标识",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "children": {
+          "type": "array",
+          "description": "条件成立时显示的子项",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/View"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "field",
+        "equals",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "SettingText": {
+      "type": "object",
+      "description": "API 4 起。宿主把本卡文本设置直接显示为单行来源的普通文案，不能作为条件或动作参数",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "组件类型",
+          "enum": [
+            "settingText"
+          ]
+        },
+        "field": {
+          "$ref": "#/$defs/SettingKey"
+        }
+      },
+      "required": [
+        "type",
+        "field"
+      ],
+      "additionalProperties": false
+    },
+    "NextAssignment": {
+      "type": "object",
+      "description": "API 5 起，需 study.assignments.read。按上海时间展示最早截止的一项待交作业，严格排除已经截止的作业。仅剩余时间在不足 24 小时时预警。不接受参数、链接或动作",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "nextAssignment"
+          ],
+          "description": "组件类型"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PreviewAssignment": {
+      "type": "object",
+      "description": "一份合成待交作业摘要，仅在作业结果为 ok 或 stale 且仍有待交项时出现",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "清理空白后的作业名，空时为未命名作业",
+          "maxLength": 80
+        },
+        "course": {
+          "type": "string",
+          "description": "清理空白后的课程名，空时不展示",
+          "maxLength": 80
+        },
+        "deadline": {
+          "type": "string",
+          "description": "截止或预计截止，上海时区 yyyy-MM-dd HH:mm"
+        },
+        "remaining": {
+          "type": "string",
+          "description": "向下取整至分钟，未满一分钟显示不足 1 分钟"
+        },
+        "urgent": {
+          "type": "boolean",
+          "description": "严格少于 24 小时，仅强调剩余时间"
+        },
+        "count": {
+          "type": "integer",
+          "description": "未到截止时刻的待交数量",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "title",
+        "course",
+        "deadline",
+        "remaining",
+        "urgent",
+        "count"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "community.quicknote",
+  "name": "随身便签",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 4, "max": 4},
+  "requires": {},
+  "permissions": [],
+  "network": [],
+  "cards": [
+    {
+      "id": "note",
+      "title": "随身便签",
+      "view": "views/note.json",
+      "settings": {
+        "version": 1,
+        "fields": [
+          {"type": "text", "id": "memo", "label": "便签内容", "default": "明天记得带实验记录本。"}
+        ]
+      }
+    }
+  ]
+}

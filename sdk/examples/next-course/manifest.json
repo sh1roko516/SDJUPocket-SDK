@@ -1,0 +1,12 @@
+{
+  "id": "community.nextcourse",
+  "name": "下一节课",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "api": {"min": 2, "max": 2},
+  "kind": "declarative",
+  "requires": {"schedule.next": ">=1.0.0 <2.0.0"},
+  "permissions": ["schedule.next.read"],
+  "network": [],
+  "cards": [{"id": "next", "title": "下一节课", "view": "views/next.json"}]
+}

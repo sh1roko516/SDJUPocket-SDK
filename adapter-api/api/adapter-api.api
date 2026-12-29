@@ -1,0 +1,1068 @@
+public abstract interface class com/sh1roko/sdjupocket/contracts/academic/AcademicCache {
+	public fun getRevision ()J
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun save (Ljava/lang/Object;JJLkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicCache$DefaultImpls {
+	public static fun getRevision (Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;)J
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicError : java/io/IOException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getNotice ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicModelsKt {
+	public static final fun byExamStatus (Ljava/util/List;)Ljava/util/List;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicOrigin : java/lang/Enum {
+	public static final field CACHE Lcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;
+	public static final field SYNCED Lcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;
+	public static final field UNSAVED Lcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicReadGuard : kotlin/coroutines/AbstractCoroutineContextElement {
+	public static final field Key Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReadGuard$Key;
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicReadGuard$Key : kotlin/coroutines/CoroutineContext$Key {
+	public final fun check (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/academic/AcademicReader {
+	public abstract fun cached (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun load (Ljava/lang/Long;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun load$default (Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReader;Ljava/lang/Long;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun refresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicReader$DefaultImpls {
+	public static synthetic fun load$default (Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReader;Ljava/lang/Long;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun refresh (Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReader;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/academic/AcademicService {
+	public abstract fun getExams ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReader;
+	public abstract fun getGrades ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReader;
+	public abstract fun getPlan ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicReader;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicSnapshot {
+	public fun <init> (Ljava/lang/Object;JLcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;)V
+	public synthetic fun <init> (Ljava/lang/Object;JLcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getData ()Ljava/lang/Object;
+	public final fun getFetchedAt ()J
+	public final fun getOrigin ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicOrigin;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/academic/AcademicSource {
+	public abstract fun exams (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun grades (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun plan (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/AcademicStorage {
+	public fun <init> (Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;)V
+	public final fun getExams ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;
+	public final fun getGrades ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;
+	public final fun getPlan ()Lcom/sh1roko/sdjupocket/contracts/academic/AcademicCache;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/Credits {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getDetails ()Ljava/util/Map;
+	public final fun getFailed ()Ljava/lang/String;
+	public final fun getFraction ()Ljava/lang/Float;
+	public final fun getPassed ()Ljava/lang/String;
+	public final fun getRequired ()Ljava/lang/String;
+	public final fun getTaking ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/Exam {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/ExamGroup {
+	public fun <init> (ZLjava/util/List;Ljava/util/List;)V
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getFinished ()Z
+	public final fun getNotes ()Ljava/util/List;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/Grade {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getCredits ()Ljava/lang/String;
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getPassed ()Ljava/lang/Boolean;
+	public final fun getPoints ()Ljava/lang/String;
+	public final fun getScore ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/GradeTerm {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getGpa ()Lcom/sh1roko/sdjupocket/contracts/academic/TermGpa;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProblem ()Ljava/lang/String;
+	public final fun getSemester ()Ljava/lang/String;
+	public final fun keepingPrevious (Lcom/sh1roko/sdjupocket/contracts/academic/GradeTerm;)Lcom/sh1roko/sdjupocket/contracts/academic/GradeTerm;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/PlanCourse {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getCredits ()Ljava/lang/String;
+	public final fun getDetails ()Ljava/util/Map;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getTerms ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/PlanModule {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/sh1roko/sdjupocket/contracts/academic/Credits;Ljava/util/List;Ljava/util/List;)V
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getCourses ()Ljava/util/List;
+	public final fun getCredits ()Lcom/sh1roko/sdjupocket/contracts/academic/Credits;
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/TermGpa {
+	public fun <init> (Ljava/util/List;)V
+	public final fun convertedPoints (I)Ljava/math/BigDecimal;
+	public final fun getAverage ()Ljava/math/BigDecimal;
+	public final fun getCount ()I
+	public final fun getCredits ()Ljava/math/BigDecimal;
+	public final fun includes (I)Z
+}
+
+public final class com/sh1roko/sdjupocket/contracts/academic/TrainingPlan {
+	public fun <init> (Ljava/lang/String;Lcom/sh1roko/sdjupocket/contracts/academic/Credits;Ljava/util/List;)V
+	public final fun getModules ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getTotals ()Lcom/sh1roko/sdjupocket/contracts/academic/Credits;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/card/CardDay {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Lcom/sh1roko/sdjupocket/contracts/card/CardDay;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/card/CardDay;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/card/CardDay;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getSpend ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/card/CardHistoryKt {
+	public static final fun appendTransactions (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static final fun cardToday ()Ljava/time/LocalDate;
+	public static final fun groupByDay (Ljava/util/List;)Ljava/util/List;
+	public static final fun isRecharge (Lcom/sh1roko/sdjupocket/data/model/CardTx;)Z
+	public static final fun isSpend (Lcom/sh1roko/sdjupocket/data/model/CardTx;)Z
+	public static final fun totals (Ljava/util/List;)Lcom/sh1roko/sdjupocket/contracts/card/CardTotals;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/card/CardRange : java/lang/Enum {
+	public static final field All Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+	public static final field LastMonth Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+	public static final field LastWeek Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+	public static final field ThisMonth Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+	public static final field ThisWeek Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun resolve (Ljava/time/LocalDate;)Lcom/sh1roko/sdjupocket/contracts/card/DateRange;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/contracts/card/CardRange;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/card/CardTotals {
+	public fun <init> ()V
+	public fun <init> (DDI)V
+	public synthetic fun <init> (DDIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()I
+	public final fun copy (DDI)Lcom/sh1roko/sdjupocket/contracts/card/CardTotals;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/card/CardTotals;DDIILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/card/CardTotals;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getRecharge ()D
+	public final fun getSpend ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/card/DateRange {
+	public fun <init> (Ljava/time/LocalDate;Ljava/time/LocalDate;)V
+	public final fun component1 ()Ljava/time/LocalDate;
+	public final fun component2 ()Ljava/time/LocalDate;
+	public final fun copy (Ljava/time/LocalDate;Ljava/time/LocalDate;)Lcom/sh1roko/sdjupocket/contracts/card/DateRange;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/card/DateRange;Ljava/time/LocalDate;Ljava/time/LocalDate;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/card/DateRange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()Ljava/time/LocalDate;
+	public final fun getFromTime ()Ljava/lang/String;
+	public final fun getStart ()Ljava/time/LocalDate;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getToTime ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/electricity/ElectricityLocal {
+	public abstract fun latest (Ljava/lang/String;Ljava/time/LocalDate;)Lcom/sh1roko/sdjupocket/data/model/ElecReading;
+	public abstract fun recent (Ljava/lang/String;Ljava/time/LocalDate;)Ljava/util/List;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin : java/lang/Enum {
+	public static final field FALLBACK Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;
+	public static final field LOCAL Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;
+	public static final field METER Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/electricity/ElectricityQuery {
+	public abstract fun getMeterAvailable ()Z
+	public abstract fun getPreferLive ()Z
+	public abstract fun getRevision ()J
+	public abstract fun readings (Ljava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updateFallback (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun updateMeter (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/electricity/ElectricityReport {
+	public fun <init> (JLjava/time/LocalDate;Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;Lcom/sh1roko/sdjupocket/data/model/ElecReading;Ljava/util/List;Ljava/util/Map;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getAsOf ()Ljava/time/LocalDate;
+	public final fun getEstimatedDays ()Ljava/lang/Double;
+	public final fun getFallbackError ()Ljava/lang/String;
+	public final fun getLatest ()Lcom/sh1roko/sdjupocket/data/model/ElecReading;
+	public final fun getMeterError ()Ljava/lang/String;
+	public final fun getOrigin ()Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityOrigin;
+	public final fun getRevision ()J
+	public final fun getRows ()Ljava/util/List;
+	public final fun getUsageByDate ()Ljava/util/Map;
+	public final fun getYesterdayUsage ()Ljava/lang/Double;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/electricity/ElectricityService {
+	public abstract fun latest (Ljava/lang/String;Ljava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun load (Ljava/lang/String;ZZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun load$default (Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityService;Ljava/lang/String;ZZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun recent (Ljava/lang/String;Ljava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/electricity/ElectricityService$DefaultImpls {
+	public static synthetic fun load$default (Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityService;Ljava/lang/String;ZZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/electricity/ElectricitySource {
+	public abstract fun open (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/electricity/ElectricityUpdate {
+}
+
+public final class com/sh1roko/sdjupocket/contracts/electricity/ElectricityUpdate$Failed : com/sh1roko/sdjupocket/contracts/electricity/ElectricityUpdate {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getMessage ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/electricity/ElectricityUpdate$Saved : com/sh1roko/sdjupocket/contracts/electricity/ElectricityUpdate {
+	public static final field INSTANCE Lcom/sh1roko/sdjupocket/contracts/electricity/ElectricityUpdate$Saved;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/map/CampusMapCache {
+	public abstract fun read (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;Lcom/sh1roko/sdjupocket/contracts/map/MapResource;)[B
+	public abstract fun write (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;Lcom/sh1roko/sdjupocket/contracts/map/MapResource;[B)V
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/map/CampusMapService {
+	public abstract fun load (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun loadPlaces (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/map/CampusMapSource {
+	public abstract fun decodeMap (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;[B)Lcom/sh1roko/sdjupocket/data/map/CampusMap;
+	public abstract fun decodePlaces (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;[B)Ljava/util/List;
+	public abstract fun download (Lcom/sh1roko/sdjupocket/contracts/map/MapCampus;Lcom/sh1roko/sdjupocket/contracts/map/MapResource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/map/MapCampus {
+	public abstract fun getMapId ()I
+}
+
+public final class com/sh1roko/sdjupocket/contracts/map/MapResource : java/lang/Enum {
+	public static final field Base Lcom/sh1roko/sdjupocket/contracts/map/MapResource;
+	public static final field Places Lcom/sh1roko/sdjupocket/contracts/map/MapResource;
+	public final fun getByteLimit ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/map/MapResource;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/contracts/map/MapResource;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/Article {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResource;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResource;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResource;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResource;Ljava/util/Map;Ljava/util/Map;)Lcom/sh1roko/sdjupocket/contracts/notice/Article;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/notice/Article;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResource;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/notice/Article;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getHeading ()Ljava/lang/String;
+	public final fun getImages ()Ljava/util/Map;
+	public final fun getLinks ()Ljava/util/Map;
+	public final fun getMeta ()Ljava/lang/String;
+	public final fun getPdf ()Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResource;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/CampusNoticeSource : com/sh1roko/sdjupocket/contracts/notice/NoticeSource {
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/Headline {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/notice/Headline;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/notice/Headline;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/notice/Headline;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/Headline$Origin {
+	public fun <init> ()V
+	public final fun owns (Lcom/sh1roko/sdjupocket/contracts/notice/Headline;)Z
+	public final fun publish (Lcom/sh1roko/sdjupocket/contracts/notice/Headline;)Lcom/sh1roko/sdjupocket/contracts/notice/Headline;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeBytes {
+	public fun <init> ([BLjava/lang/String;)V
+	public final fun getBytes ()[B
+	public final fun getType ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeCategory : java/lang/Enum {
+	public static final field Campus Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;
+	public static final field School Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;
+	public static final field Week Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/NoticeDirectory {
+	public abstract fun acceptsCursor (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Ljava/lang/String;)Z
+	public abstract fun acceptsHeadline (Ljava/lang/String;)Z
+	public abstract fun canOpen (Ljava/lang/String;)Z
+	public abstract fun categoryUrl (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;)Ljava/lang/String;
+	public fun getSections ()Lcom/sh1roko/sdjupocket/contracts/notice/NoticeSections;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeDirectory$DefaultImpls {
+	public static fun getSections (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeDirectory;)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeSections;
+}
+
+public class com/sh1roko/sdjupocket/contracts/notice/NoticeError : java/io/IOException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/NoticeIndexStore {
+	public static final field Companion Lcom/sh1roko/sdjupocket/contracts/notice/NoticeIndexStore$Companion;
+	public static final field MAX_ITEMS I
+	public abstract fun read (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun write (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeIndexStore$Companion {
+	public static final field MAX_ITEMS I
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeList {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy (Ljava/util/List;Ljava/lang/String;J)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Ljava/util/List;Ljava/lang/String;JILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItems ()Ljava/util/List;
+	public final fun getNext ()Ljava/lang/String;
+	public final fun getUpdated ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeListChanged : com/sh1roko/sdjupocket/contracts/notice/NoticeError {
+	public fun <init> ()V
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeModelsKt {
+	public static final fun append (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/NoticeReaderService {
+	public abstract fun article (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lcom/sh1roko/sdjupocket/contracts/notice/Headline;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun refresh (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun refresh$default (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeReaderService;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun snapshot (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeReaderService$DefaultImpls {
+	public static synthetic fun refresh$default (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeReaderService;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeRefresh {
+	public fun <init> (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Z)V
+	public synthetic fun <init> (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;
+	public final fun component2 ()Z
+	public final fun copy (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;Z)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeRefresh;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeRefresh;Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;ZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeRefresh;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getList ()Lcom/sh1roko/sdjupocket/contracts/notice/NoticeList;
+	public final fun getSaved ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/NoticeResource {
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeResourceKind : java/lang/Enum {
+	public static final field Image Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResourceKind;
+	public static final field Pdf Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResourceKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResourceKind;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/contracts/notice/NoticeResourceKind;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeSections {
+	public static final field Companion Lcom/sh1roko/sdjupocket/contracts/notice/NoticeSections$Companion;
+	public fun <init> ([Lkotlin/Pair;)V
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getLabels ()Ljava/util/List;
+}
+
+public final class com/sh1roko/sdjupocket/contracts/notice/NoticeSections$Companion {
+	public final fun getDefault ()Lcom/sh1roko/sdjupocket/contracts/notice/NoticeSections;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/NoticeSource {
+	public abstract fun article (Lcom/sh1roko/sdjupocket/contracts/notice/Headline;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun list (Lcom/sh1roko/sdjupocket/contracts/notice/NoticeCategory;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/notice/PublicNoticeSource : com/sh1roko/sdjupocket/contracts/notice/NoticeSource {
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/seats/SeatService {
+	public abstract fun availability (Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;Lcom/sh1roko/sdjupocket/data/remote/seat/Period;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun load (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/contracts/seats/SeatSource {
+	public abstract fun areas (Ljava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun buildings (Ljava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun current (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun days (ZLjava/time/LocalDate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun periods (Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun records (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatQuery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun roomDetails (Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun rooms (Ljava/time/LocalDate;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun spots (Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;Lcom/sh1roko/sdjupocket/data/remote/seat/Period;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusBounds {
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/sh1roko/sdjupocket/data/map/CampusBounds;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusBounds;FFFFILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusBounds;
+	public final fun distanceTo (Lcom/sh1roko/sdjupocket/data/map/MapPoint;)F
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getCenter ()Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public final fun getHeight ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusLabel {
+	public fun <init> (Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;ZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;ZZ)Lcom/sh1roko/sdjupocket/data/map/CampusLabel;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusLabel;Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;ZZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusLabel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getImportant ()Z
+	public final fun getPosition ()Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public final fun getRoad ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusMap {
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/map/CampusBounds;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Lcom/sh1roko/sdjupocket/data/map/CampusBounds;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Lcom/sh1roko/sdjupocket/data/map/CampusBounds;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/sh1roko/sdjupocket/data/map/CampusMap;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusMap;Lcom/sh1roko/sdjupocket/data/map/CampusBounds;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusMap;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Lcom/sh1roko/sdjupocket/data/map/CampusBounds;
+	public final fun getLabels ()Ljava/util/List;
+	public final fun getShapes ()Ljava/util/List;
+	public final fun getTrees ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusMapResult {
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/map/CampusMap;Z)V
+	public final fun component1 ()Lcom/sh1roko/sdjupocket/data/map/CampusMap;
+	public final fun component2 ()Z
+	public final fun copy (Lcom/sh1roko/sdjupocket/data/map/CampusMap;Z)Lcom/sh1roko/sdjupocket/data/map/CampusMapResult;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusMapResult;Lcom/sh1roko/sdjupocket/data/map/CampusMap;ZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusMapResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMap ()Lcom/sh1roko/sdjupocket/data/map/CampusMap;
+	public final fun getSavedOffline ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusPlace {
+	public fun <init> (Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public final fun component3 ()Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public final fun copy (Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;)Lcom/sh1roko/sdjupocket/data/map/CampusPlace;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusPlace;Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/map/MapPoint;Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusPlace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public final fun getPosition ()Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusPlaceKind : java/lang/Enum {
+	public static final field Books Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Food Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Landmark Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Market Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Parcel Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Parking Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Service Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static final field Sport Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/data/map/CampusPlaceKind;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusPlaceLayer {
+	public fun <init> (Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/util/List;Z)Lcom/sh1roko/sdjupocket/data/map/CampusPlaceLayer;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusPlaceLayer;Ljava/util/List;ZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusPlaceLayer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlaces ()Ljava/util/List;
+	public final fun getSavedOffline ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/CampusShape {
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/map/MapLayer;Ljava/util/List;)V
+	public final fun component1 ()Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Lcom/sh1roko/sdjupocket/data/map/MapLayer;Ljava/util/List;)Lcom/sh1roko/sdjupocket/data/map/CampusShape;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/CampusShape;Lcom/sh1roko/sdjupocket/data/map/MapLayer;Ljava/util/List;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/CampusShape;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLayer ()Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public final fun getLines ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/MapLayer : java/lang/Enum {
+	public static final field Building Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Crossing Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Field Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Green Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Grounds Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Parking Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field ParkingStall Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Path Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Plaza Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Road Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Steps Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Track Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static final field Water Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getFilled ()Z
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/data/map/MapLayer;
+}
+
+public final class com/sh1roko/sdjupocket/data/map/MapPoint {
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/map/MapPoint;FFILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/map/MapPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/AcademicTerm {
+	public static final field Companion Lcom/sh1roko/sdjupocket/data/model/AcademicTerm$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun containsStart (Ljava/time/LocalDate;)Z
+	public final fun copy (II)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;IIILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFullLabel ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getNumber ()I
+	public final fun getStartYear ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/AcademicTerm$Companion {
+	public final fun choices (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/util/List;)Ljava/util/List;
+	public final fun choices (Ljava/time/LocalDate;Ljava/util/List;)Ljava/util/List;
+	public final fun current (Ljava/time/LocalDate;)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+	public static synthetic fun current$default (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm$Companion;Ljava/time/LocalDate;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+	public final fun parseKey (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+	public final fun restore (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+	public final fun restore (Ljava/time/LocalDate;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/CardPayload {
+	public fun <init> (DLjava/lang/String;Ljava/util/List;Z)V
+	public synthetic fun <init> (DLjava/lang/String;Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun copy (DLjava/lang/String;Ljava/util/List;Z)Lcom/sh1roko/sdjupocket/data/model/CardPayload;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/CardPayload;DLjava/lang/String;Ljava/util/List;ZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/CardPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBalance ()D
+	public final fun getTransactions ()Ljava/util/List;
+	public final fun getTransactionsUpdated ()Z
+	public final fun getUpdatedAt ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/CardTx {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()D
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/CardTx;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/CardTx;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/CardTx;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmount ()D
+	public final fun getMerchant ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getTxId ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ElecReading {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;DLjava/lang/Double;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/Double;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;DLjava/lang/Double;)Lcom/sh1roko/sdjupocket/data/model/ElecReading;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/ElecReading;Ljava/lang/String;Ljava/lang/String;DLjava/lang/Double;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/ElecReading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBalance ()Ljava/lang/Double;
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getRoomId ()Ljava/lang/String;
+	public final fun getYesterdayUsage ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ElectricityHistory {
+	public static final field INSTANCE Lcom/sh1roko/sdjupocket/data/model/ElectricityHistory;
+	public static final field firstDateKey Ljava/lang/String;
+	public static final field recentMonths J
+	public final fun getFirstDate ()Ljava/time/LocalDate;
+	public final fun getFirstMonth ()Ljava/time/YearMonth;
+	public final fun today ()Ljava/time/LocalDate;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ElectricityPayload {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;DLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;DLjava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/ElectricityPayload;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/ElectricityPayload;Ljava/lang/String;Ljava/util/List;DLjava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/ElectricityPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBalance ()D
+	public final fun getReadings ()Ljava/util/List;
+	public final fun getRoomId ()Ljava/lang/String;
+	public final fun getSnapshotDate ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ScheduleEntry {
+	public static final field Companion Lcom/sh1roko/sdjupocket/data/model/ScheduleEntry$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/ScheduleEntry;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/ScheduleEntry;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/ScheduleEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCustomId ()Ljava/lang/String;
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getEndTime ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getOriginalName ()Ljava/lang/String;
+	public final fun getPlace ()Ljava/lang/String;
+	public final fun getSlot ()I
+	public final fun getSpan ()I
+	public final fun getStartTime ()Ljava/lang/String;
+	public final fun getTeacher ()Ljava/lang/String;
+	public final fun getWeekIndex ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ScheduleEntry$Companion {
+	public final fun getTIME_SLOTS ()Ljava/util/List;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ScheduleIndex {
+	public static final field Companion Lcom/sh1roko/sdjupocket/data/model/ScheduleIndex$Companion;
+	public final fun courseNames ()Ljava/util/List;
+	public final fun entriesOn (Ljava/lang/String;)Ljava/util/List;
+	public final fun getSemester ()Lcom/sh1roko/sdjupocket/data/model/Semester;
+	public final fun getSize ()I
+	public final fun getTotalWeeks ()I
+	public final fun weeksOf (Ljava/lang/String;II)Ljava/util/Set;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ScheduleIndex$Builder {
+	public fun <init> ()V
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/model/Semester;)V
+	public synthetic fun <init> (Lcom/sh1roko/sdjupocket/data/model/Semester;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun add (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun build ()Lcom/sh1roko/sdjupocket/data/model/ScheduleIndex;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ScheduleIndex$Companion {
+	public final fun getEmpty ()Lcom/sh1roko/sdjupocket/data/model/ScheduleIndex;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/ScheduleModelsKt {
+	public static final fun getCampusTimeZone ()Ljava/time/ZoneId;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/SchedulePayload {
+	public static final field INSTANCE Lcom/sh1roko/sdjupocket/data/model/SchedulePayload;
+	public static final field MAX_BYTES I
+	public final fun checkSize (Ljava/lang/String;)V
+	public final fun fits (Ljava/lang/String;)Z
+}
+
+public final class com/sh1roko/sdjupocket/data/model/SchoolScheduleDocument {
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/lang/String;Lcom/sh1roko/sdjupocket/data/model/ScheduleIndex;)V
+	public final fun getIndex ()Lcom/sh1roko/sdjupocket/data/model/ScheduleIndex;
+	public final fun getPayload ()Ljava/lang/String;
+	public final fun getTerm ()Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/SchoolScheduleError : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract interface class com/sh1roko/sdjupocket/data/model/SchoolScheduleFormat {
+	public abstract fun acceptsBackup (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/lang/String;)Z
+	public fun compactLegacy (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun decode (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/model/ScheduleIndex;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/SchoolScheduleFormat$DefaultImpls {
+	public static fun compactLegacy (Lcom/sh1roko/sdjupocket/data/model/SchoolScheduleFormat;Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/data/model/SchoolScheduleSource {
+	public abstract fun fetch (Lcom/sh1roko/sdjupocket/data/model/AcademicTerm;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/sh1roko/sdjupocket/data/model/Semester {
+	public static final field Companion Lcom/sh1roko/sdjupocket/data/model/Semester$Companion;
+	public fun <init> (Ljava/time/LocalDate;I)V
+	public final fun component1 ()Ljava/time/LocalDate;
+	public final fun component2 ()I
+	public final fun copy (Ljava/time/LocalDate;I)Lcom/sh1roko/sdjupocket/data/model/Semester;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/model/Semester;Ljava/time/LocalDate;IILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/model/Semester;
+	public final fun datesOf (I)Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirstMonday ()Ljava/time/LocalDate;
+	public final fun getTeachingWeeks ()I
+	public fun hashCode ()I
+	public final fun mondayOf (I)Ljava/time/LocalDate;
+	public fun toString ()Ljava/lang/String;
+	public final fun weekOf (Ljava/time/LocalDate;)I
+}
+
+public final class com/sh1roko/sdjupocket/data/model/Semester$Companion {
+	public final fun getLegacy ()Lcom/sh1roko/sdjupocket/data/model/Semester;
+	public final fun startOf (Ljava/time/LocalDate;I)Ljava/time/LocalDate;
+}
+
+public abstract interface class com/sh1roko/sdjupocket/data/remote/card/CardDataSource {
+	public abstract fun fetch (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun fetchPage (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getPageSize ()I
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/card/CardDataSource$DefaultImpls {
+	public static fun fetchPage (Lcom/sh1roko/sdjupocket/data/remote/card/CardDataSource;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun getPageSize (Lcom/sh1roko/sdjupocket/data/remote/card/CardDataSource;)I
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/Availability {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lcom/sh1roko/sdjupocket/data/remote/seat/Period;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lcom/sh1roko/sdjupocket/data/remote/seat/Period;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lcom/sh1roko/sdjupocket/data/remote/seat/Period;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lcom/sh1roko/sdjupocket/data/remote/seat/Period;)Lcom/sh1roko/sdjupocket/data/remote/seat/Availability;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/Availability;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lcom/sh1roko/sdjupocket/data/remote/seat/Period;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/Availability;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getPeriods ()Ljava/util/List;
+	public final fun getSelectedPeriod ()Lcom/sh1roko/sdjupocket/data/remote/seat/Period;
+	public final fun getSpots ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/Entry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/remote/seat/Entry;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/Entry;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/Entry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/Period {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/remote/seat/Period;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/Period;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/Period;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getStart ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/Place {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/remote/seat/Place;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/Place;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/Place;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilding ()Ljava/lang/String;
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/SeatError : java/io/IOException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getHint ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/SeatPage {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/time/LocalDate;Ljava/util/List;Ljava/util/List;ILjava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/time/LocalDate;Ljava/util/List;Ljava/util/List;ILjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/time/LocalDate;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()I
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/time/LocalDate;Ljava/util/List;Ljava/util/List;ILjava/util/List;Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/remote/seat/SeatPage;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatPage;Ljava/util/List;Ljava/time/LocalDate;Ljava/util/List;Ljava/util/List;ILjava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/SeatPage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilding ()Ljava/lang/String;
+	public final fun getBuildings ()Ljava/util/List;
+	public final fun getDay ()Ljava/time/LocalDate;
+	public final fun getDays ()Ljava/util/List;
+	public final fun getPages ()I
+	public final fun getPlaces ()Ljava/util/List;
+	public final fun getRecords ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/SeatQuery {
+	public fun <init> ()V
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;ZLjava/time/LocalDate;Ljava/lang/String;II)V
+	public synthetic fun <init> (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;ZLjava/time/LocalDate;Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public final fun component2 ()Z
+	public final fun component3 ()Ljava/time/LocalDate;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun copy (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;ZLjava/time/LocalDate;Ljava/lang/String;II)Lcom/sh1roko/sdjupocket/data/remote/seat/SeatQuery;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/SeatQuery;Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;ZLjava/time/LocalDate;Ljava/lang/String;IIILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/SeatQuery;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuilding ()Ljava/lang/String;
+	public final fun getDay ()Ljava/time/LocalDate;
+	public final fun getPage ()I
+	public final fun getRecordKind ()I
+	public final fun getRoom ()Z
+	public final fun getTab ()Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/SeatTab : java/lang/Enum {
+	public static final field Book Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public static final field Breaches Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public static final field Current Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public static final field History Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+	public static fun values ()[Lcom/sh1roko/sdjupocket/data/remote/seat/SeatTab;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/Selection {
+	public fun <init> (Lcom/sh1roko/sdjupocket/data/remote/seat/Place;Ljava/time/LocalDate;Z)V
+	public final fun component1 ()Lcom/sh1roko/sdjupocket/data/remote/seat/Place;
+	public final fun component2 ()Ljava/time/LocalDate;
+	public final fun component3 ()Z
+	public final fun copy (Lcom/sh1roko/sdjupocket/data/remote/seat/Place;Ljava/time/LocalDate;Z)Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;Lcom/sh1roko/sdjupocket/data/remote/seat/Place;Ljava/time/LocalDate;ZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/Selection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDay ()Ljava/time/LocalDate;
+	public final fun getPlace ()Lcom/sh1roko/sdjupocket/data/remote/seat/Place;
+	public final fun getRoom ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/sh1roko/sdjupocket/data/remote/seat/Spot {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Lcom/sh1roko/sdjupocket/data/remote/seat/Spot;
+	public static synthetic fun copy$default (Lcom/sh1roko/sdjupocket/data/remote/seat/Spot;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/sh1roko/sdjupocket/data/remote/seat/Spot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvailable ()Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

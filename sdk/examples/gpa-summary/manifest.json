@@ -1,0 +1,19 @@
+{
+  "id": "community.gpa",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {
+    "min": 1,
+    "max": 1
+  },
+  "requires": {},
+  "permissions": [],
+  "network": [],
+  "cards": [
+    {
+      "id": "sample",
+      "view": "views/main.json"
+    }
+  ],
+  "name": "GPA 摘要（合成样例）"
+}

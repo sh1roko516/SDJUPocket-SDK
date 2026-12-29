@@ -1,0 +1,10 @@
+{
+  "cards": {
+    "focus": {"exam": "off", "note": "带好实验记录本。"}
+  },
+  "pages": {
+    "today": {
+      "focus": {"first": "exam", "note": "复习第三章，整理错题。"}
+    }
+  }
+}

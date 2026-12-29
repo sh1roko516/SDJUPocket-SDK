@@ -1,0 +1,20 @@
+# IDE, local builds and generated outputs
+.idea/
+*.iml
+.gradle/
+.kotlin/
+build/
+dist/
+local.properties
+__pycache__/
+*.py[cod]
+
+# Local release materials
+*.jks
+*.p12
+*.pfx
+*.dpapi
+*.keystore
+*.pem
+*.key
+keystore.properties

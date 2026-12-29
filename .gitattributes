@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.jar binary
+*.sdplugin binary
+*.api text eol=lf whitespace=-blank-at-eof

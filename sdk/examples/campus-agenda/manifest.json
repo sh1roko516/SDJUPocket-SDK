@@ -1,0 +1,23 @@
+{
+  "id": "community.agenda",
+  "name": "课前手册",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 3, "max": 3},
+  "requires": {
+    "schedule.next": ">=1.0.0 <2.0.0",
+    "academic.exams": ">=1.0.0 <2.0.0"
+  },
+  "permissions": ["schedule.next.read", "academic.exams.read"],
+  "network": [],
+  "cards": [
+    {"id": "entry", "title": "课前速览", "view": "views/entry.json"},
+    {"id": "lesson", "title": "下一节课", "view": "views/lesson.json"},
+    {"id": "exam", "title": "近期考试", "view": "views/exam.json"},
+    {"id": "bag", "title": "出门前", "view": "views/bag.json"}
+  ],
+  "pages": [
+    {"id": "agenda", "title": "学习日程", "cards": ["lesson", "exam", "bag"]}
+  ]
+}

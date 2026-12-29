@@ -1,0 +1,7 @@
+{
+  "type": "group",
+  "children": [
+    {"type": "nextExam"},
+    {"type": "button", "text": "查看考试安排", "action": "openExams"}
+  ]
+}

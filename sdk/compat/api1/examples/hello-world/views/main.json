@@ -1,0 +1,8 @@
+{
+  "type": "group",
+  "children": [
+    {"type": "title", "text": "Hello World"},
+    {"type": "text", "resource": "resources/hello.txt"},
+    {"type": "progress", "text": "已就绪", "percent": 100}
+  ]
+}

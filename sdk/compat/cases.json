@@ -1,0 +1,796 @@
+[
+  {
+    "name": "offline-legacy",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "exam",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{  \"type\": \"group\",  \"children\": [    {\"type\": \"title\", \"text\": \"考试倒计时\"},    {\"type\": \"nextExam\"},    {\"type\": \"button\", \"text\": \"查看考试安排\", \"action\": \"openExams\"}  ]}"
+    }
+  },
+  {
+    "name": "shared-view",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":2},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"},{\"id\":\"second\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "resource",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}],\"resources\":[\"resources/note.txt\"]}",
+      "views/main.json": "{\"type\":\"text\",\"resource\":\"resources/note.txt\"}",
+      "resources/note.txt": "纯文本\r\n"
+    }
+  },
+  {
+    "name": "wrong-api",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "invalid-version",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"1.02.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "duplicate-card",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"},{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "host-id",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"host.core\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "network",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[\"https://example.invalid\"],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "script",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"script\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "open-url",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"button\",\"text\":\"打开\",\"action\":\"openUrl\"}"
+    }
+  },
+  {
+    "name": "unused-grant",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "no-grant",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextExam\"}"
+    }
+  },
+  {
+    "name": "exam-limit",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{\"academic.exams\":\">=0.5.0 <1.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextExam\"}"
+    }
+  },
+  {
+    "name": "unknown-field",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}],\"optional\":\"x\"}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "cycle",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"include\",\"view\":\"views/main.json\"}"
+    }
+  },
+  {
+    "name": "missing-resource",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}],\"resources\":[\"resources/note.txt\"]}",
+      "views/main.json": "{\"type\":\"text\",\"resource\":\"resources/note.txt\"}"
+    }
+  },
+  {
+    "name": "invalid-resource",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{}",
+      "../escape.txt": "no"
+    }
+  },
+  {
+    "name": "duplicate-escaped",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"\\u0069d\":\"bad\",\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "text-control",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"a‮b\"}"
+    }
+  },
+  {
+    "name": "progress-fraction",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"progress\",\"text\":\"Hi\",\"percent\":10.0}"
+    }
+  },
+  {
+    "name": "unlisted-file",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}",
+      "views/extra.json": "{}"
+    }
+  },
+  {
+    "name": "emoji",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}],\"name\":\"Hi\\ud83d\\udcda\"}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "supplementary-format",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}],\"name\":\"Hi\\udb40\\udc61\"}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "button-only-authorized-manifest",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"button\",\"action\":\"openExams\",\"text\":\"View\"}"
+    }
+  },
+  {
+    "name": "button-only-missing-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"button\",\"action\":\"openExams\",\"text\":\"View\"}"
+    }
+  },
+  {
+    "name": "next-course",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "next-course-mixed",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\",\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\",\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"group\",\"children\":[{\"type\":\"nextCourse\"},{\"type\":\"title\",\"text\":\"考试倒计时\"},{\"type\":\"nextExam\"},{\"type\":\"button\",\"text\":\"查看考试安排\",\"action\":\"openExams\"}]}"
+    }
+  },
+  {
+    "name": "api2-static",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "api1-next-course",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":1},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "api1-to-2-next-course",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":1,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "api2-inverted",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":1},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "next-course-missing-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "next-course-missing-requirement",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "next-course-unused-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "next-course-wrong-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "next-course-version",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=0.9.0 <1.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "next-course-no-action",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\",\"action\":\"openExams\"}"
+    }
+  },
+  {
+    "name": "next-course-no-teacher",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextCourse\",\"teacher\":\"test\"}"
+    }
+  },
+  {
+    "name": "next-course-no-button",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":2},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"list\",\"children\":[{\"type\":\"nextCourse\"},{\"type\":\"button\",\"text\":\"open\",\"action\":\"openExams\"}]}"
+    }
+  },
+  {
+    "name": "page-overview",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-no-entry",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\",\"launcher\"]}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"示例\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-api2",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":2,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-unknown-card",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"gone\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-duplicate-card",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\",\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-duplicate-page",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-missing-target",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-foreign-target",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"other.app/page.today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-extra-parameters",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\",\"params\":{}}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-nested",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"group\",\"children\":[{\"type\":\"openPage\",\"page\":\"today\"}]}"
+    }
+  },
+  {
+    "name": "page-shared-view",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/main.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}"
+    }
+  },
+  {
+    "name": "page-oversized-action",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-max-action",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-reserved-label",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"x‮data\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-max-count",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-0\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-1\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-2\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "page-too-many",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":3},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"launcher\",\"view\":\"views/main.json\"},{\"id\":\"summary\",\"view\":\"views/body.json\"}],\"pages\":[{\"id\":\"today\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-0\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-1\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-2\",\"title\":\"今日\",\"cards\":[\"summary\"]},{\"id\":\"day-3\",\"title\":\"今日\",\"cards\":[\"summary\"]}]}",
+      "views/main.json": "{\"type\":\"openPage\",\"page\":\"today\"}",
+      "views/body.json": "{\"type\":\"text\",\"text\":\"示例\"}"
+    }
+  },
+  {
+    "name": "settings-all",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"},{\"type\":\"choice\",\"id\":\"mode\",\"label\":\"样式\",\"default\":\"a\",\"options\":[{\"id\":\"a\",\"label\":\"完整\"},{\"id\":\"b\",\"label\":\"精简\"}]},{\"type\":\"text\",\"id\":\"note\",\"label\":\"备注\",\"default\":\"示例\"}]}}]}",
+      "views/main.json": "{\"type\":\"group\",\"children\":[{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]},{\"type\":\"ifSetting\",\"field\":\"mode\",\"equals\":\"a\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]},{\"type\":\"settingText\",\"field\":\"note\"}]}"
+    }
+  },
+  {
+    "name": "settings-versioned",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":2147483647,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"备注\",\"default\":\"📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "settings-old-api",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":3,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-invalid-version",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":0,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-undeclared",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"other\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-bad-boolean",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":true}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-bool-as-text",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"show\"}"
+    }
+  },
+  {
+    "name": "settings-text-as-condition",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"备注\",\"default\":\"示例\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"note\",\"equals\":\"abc\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-invalid-option",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"choice\",\"id\":\"mode\",\"label\":\"样式\",\"default\":\"a\",\"options\":[{\"id\":\"a\",\"label\":\"完整\"},{\"id\":\"b\",\"label\":\"精简\"}]}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"mode\",\"equals\":\"missing\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-unknown-default",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"choice\",\"id\":\"mode\",\"label\":\"样式\",\"default\":\"missing\",\"options\":[{\"id\":\"a\",\"label\":\"完整\"},{\"id\":\"b\",\"label\":\"精简\"}]}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"mode\",\"equals\":\"a\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-repeated-option",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"choice\",\"id\":\"mode\",\"label\":\"样式\",\"default\":\"a\",\"options\":[{\"id\":\"a\",\"label\":\"完整\"},{\"id\":\"b\",\"label\":\"精简\"},{\"id\":\"a\",\"label\":\"完整\"},{\"id\":\"b\",\"label\":\"精简\"}]}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"mode\",\"equals\":\"a\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-extra-field",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"备注\",\"default\":\"示例\",\"action\":\"openExams\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "settings-unused",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"},{\"type\":\"text\",\"id\":\"note\",\"label\":\"备注\",\"default\":\"示例\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-text-too-long",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"备注\",\"default\":\"📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚📚字\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "settings-conditional-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"off\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"nextCourse\"}]}"
+    }
+  },
+  {
+    "name": "settings-shared-view",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}},{\"id\":\"second\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]}"
+    }
+  },
+  {
+    "name": "settings-hidden-link",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"off\"}]}}],\"pages\":[{\"id\":\"day\",\"title\":\"今日\",\"cards\":[\"sample\"]}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"openPage\",\"page\":\"day\"}]}"
+    }
+  },
+  {
+    "name": "settings-duplicate-label",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"},{\"type\":\"text\",\"id\":\"note\",\"label\":\"显示 \",\"default\":\"示例\"}]}}]}",
+      "views/main.json": "{\"type\":\"group\",\"children\":[{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"text\",\"text\":\"内容\"}]},{\"type\":\"settingText\",\"field\":\"note\"}]}"
+    }
+  },
+  {
+    "name": "settings-u13439",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":2147483647,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"\\u5907\\u6ce8\",\"default\":\"memo\\ud80d\\udc39\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "settings-u1343f",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":2147483647,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"\\u5907\\u6ce8\",\"default\":\"memo\\ud80d\\udc3f\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "settings-u13440",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":2147483647,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"\\u5907\\u6ce8\",\"default\":\"memo\\ud80d\\udc40\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "settings-u0890",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":4},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":2147483647,\"fields\":[{\"type\":\"text\",\"id\":\"note\",\"label\":\"\\u5907\\u6ce8\",\"default\":\"memo\\u0890\"}]}}]}",
+      "views/main.json": "{\"type\":\"settingText\",\"field\":\"note\"}"
+    }
+  },
+  {
+    "name": "api5-static",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "assignment-only",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-future-max",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":100},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-old-api",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":4,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-no-declarations",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-no-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-no-requirement",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-incompatible-version",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.1.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-duplicate-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\",\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\"}"
+    }
+  },
+  {
+    "name": "assignment-unreferenced",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
+    }
+  },
+  {
+    "name": "assignment-action",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\",\"action\":\"openExams\"}"
+    }
+  },
+  {
+    "name": "assignment-url",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\",\"url\":\"https://example.invalid/\"}"
+    }
+  },
+  {
+    "name": "assignment-parameter",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"nextAssignment\",\"limit\":1}"
+    }
+  },
+  {
+    "name": "assignment-as-button",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"button\",\"text\":\"Demo\",\"action\":\"openAssignments\"}"
+    }
+  },
+  {
+    "name": "assignment-hidden",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"展示\",\"default\":\"off\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"nextAssignment\"}]}"
+    }
+  },
+  {
+    "name": "assignment-hidden-ungranted",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"展示\",\"default\":\"off\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"nextAssignment\"}]}"
+    }
+  },
+  {
+    "name": "assignment-hidden-action",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"展示\",\"default\":\"off\"}]}}]}",
+      "views/main.json": "{\"type\":\"ifSetting\",\"field\":\"show\",\"equals\":\"on\",\"children\":[{\"type\":\"nextAssignment\",\"action\":\"openExams\"}]}"
+    }
+  },
+  {
+    "name": "assignment-all-three",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\",\"schedule.next\":\">=1.0.0 <2.0.0\",\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\",\"schedule.next.read\",\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"list\",\"children\":[{\"type\":\"nextAssignment\"},{\"type\":\"nextExam\"},{\"type\":\"nextCourse\"}]}"
+    }
+  },
+  {
+    "name": "assignment-extra-permission",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\",\"schedule.next\":\">=1.0.0 <2.0.0\",\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\",\"schedule.next.read\",\"academic.exams.read\",\"study.all.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "views/main.json": "{\"type\":\"list\",\"children\":[{\"type\":\"nextAssignment\"},{\"type\":\"nextExam\"},{\"type\":\"nextCourse\"}]}"
+    }
+  }
+]
