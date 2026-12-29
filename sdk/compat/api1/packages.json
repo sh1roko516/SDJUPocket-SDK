@@ -1,0 +1,91 @@
+{
+  "hello-world": {
+    "files": [
+      "manifest.json",
+      "resources/hello.txt",
+      "views/main.json"
+    ],
+    "inspect": {
+      "id": "community.hello",
+      "version": "1.0.0",
+      "api": {
+        "min": 1,
+        "max": 1
+      },
+      "requires": {},
+      "permissions": [],
+      "network": [],
+      "source": "local",
+      "cards": [
+        "welcome"
+      ],
+      "sdkSupport": {
+        "api": 1,
+        "academic.exams": "1.0.0"
+      },
+      "authorization": "none",
+      "sha256": "dab29a316b0643f23c9c839f8a3b168f02c67d65798c7a5dea94104b59fc9b43",
+      "bytes": 865
+    }
+  },
+  "exam-countdown": {
+    "files": [
+      "manifest.json",
+      "views/next.json"
+    ],
+    "inspect": {
+      "id": "community.examcountdown",
+      "version": "0.1.0",
+      "api": {
+        "min": 1,
+        "max": 1
+      },
+      "requires": {
+        "academic.exams": ">=1.0.0 <2.0.0"
+      },
+      "permissions": [
+        "academic.exams.read"
+      ],
+      "network": [],
+      "source": "community.examples",
+      "cards": [
+        "next"
+      ],
+      "sdkSupport": {
+        "api": 1,
+        "academic.exams": "1.0.0"
+      },
+      "authorization": "unknown",
+      "sha256": "4686ddf5af2478a5b0909868eb3708edd8f07c78802e879d13a58e18929f280c",
+      "bytes": 799
+    }
+  },
+  "gpa-summary": {
+    "files": [
+      "manifest.json",
+      "views/main.json"
+    ],
+    "inspect": {
+      "id": "community.gpa",
+      "version": "0.1.0",
+      "api": {
+        "min": 1,
+        "max": 1
+      },
+      "requires": {},
+      "permissions": [],
+      "network": [],
+      "source": "local",
+      "cards": [
+        "sample"
+      ],
+      "sdkSupport": {
+        "api": 1,
+        "academic.exams": "1.0.0"
+      },
+      "authorization": "none",
+      "sha256": "1584c269e9396170078be2411db65c915e0bca140bfb1755f4f10c36427b9e45",
+      "bytes": 745
+    }
+  }
+}

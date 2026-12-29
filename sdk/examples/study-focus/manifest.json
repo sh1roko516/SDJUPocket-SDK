@@ -1,0 +1,40 @@
+{
+  "id": "community.focus",
+  "name": "学习便签",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 4, "max": 4},
+  "requires": {
+    "schedule.next": ">=1.0.0 <2.0.0",
+    "academic.exams": ">=1.0.0 <2.0.0"
+  },
+  "permissions": ["schedule.next.read", "academic.exams.read"],
+  "network": [],
+  "cards": [
+    {
+      "id": "focus",
+      "title": "学习速览",
+      "view": "views/focus.json",
+      "settings": {
+        "version": 1,
+        "fields": [
+          {"type": "toggle", "id": "course", "label": "显示下一节课", "default": "on"},
+          {"type": "toggle", "id": "exam", "label": "显示考试倒计时", "default": "on"},
+          {
+            "type": "choice", "id": "first", "label": "显示顺序", "default": "course",
+            "options": [
+              {"id": "course", "label": "课程在前"},
+              {"id": "exam", "label": "考试在前"}
+            ]
+          },
+          {"type": "toggle", "id": "memo", "label": "显示提醒", "default": "on"},
+          {"type": "text", "id": "note", "label": "课前提醒", "default": "出门前带好校园卡。"}
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {"id": "today", "title": "今日学习", "cards": ["focus"]}
+  ]
+}

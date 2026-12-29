@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Manifest",
+  "x-protocol": {
+    "api": 1,
+    "kind": "declarative",
+    "limits": {
+      "archiveBytes": 4194304,
+      "expandedBytes": 8388608,
+      "entries": 256,
+      "manifestBytes": 65536,
+      "viewBytes": 131072,
+      "resourceBytes": 2048,
+      "viewDepth": 16,
+      "nodes": 64,
+      "jsonDepth": 34,
+      "jsonValues": 4096,
+      "stringUnits": 512,
+      "integer": 2147483647
+    },
+    "capabilities": [
+      {
+        "id": "manifest",
+        "version": "1",
+        "since": "1",
+        "status": "稳定",
+        "permission": "无",
+        "scope": "整个包",
+        "limits": "单包 1–8 张卡，版本为非负整数三元组",
+        "errors": [
+          "JSON",
+          "FIELD",
+          "LIMIT",
+          "INCOMPATIBLE"
+        ]
+      },
+      {
+        "id": "View",
+        "version": "1",
+        "since": "1",
+        "status": "稳定",
+        "permission": "静态组件无权限",
+        "scope": "单张卡",
+        "limits": "只允许内联树，无视图引用、循环、表达式、脚本和 HTML。按钮由宿主处理",
+        "errors": [
+          "FIELD",
+          "REFERENCE",
+          "LIMIT"
+        ]
+      },
+      {
+        "id": "academic.exams",
+        "version": "1.0.0",
+        "since": "1",
+        "status": "稳定",
+        "permission": "academic.exams.read",
+        "scope": "当前账号与插件授权",
+        "limits": "nextExam 只显示宿主格式化的一场考试，openExams 只打开宿主考试页。无分页、轮询、缓存时间查询和原始记录导出。撤权时同时停用插件并隐藏所有卡片",
+        "errors": [
+          "DEPENDENCY",
+          "INCOMPATIBLE",
+          "denied",
+          "offline",
+          "unavailable"
+        ]
+      }
+    ],
+    "retryable": {
+      "ARCHIVE": false,
+      "JSON": false,
+      "FIELD": false,
+      "REFERENCE": false,
+      "DEPENDENCY": false,
+      "INCOMPATIBLE": false,
+      "LIMIT": false,
+      "denied": false,
+      "offline": true,
+      "unavailable": true,
+      "empty": false
+    }
+  },
+  "x-compatibility": {
+    "examRanges": {
+      ">=1.0.0 <1.0.1": "ok",
+      ">=0.0.0 <1.0.1": "ok",
+      ">=0.0.0 <1.0.0": "INCOMPATIBLE",
+      ">=1.0.1 <2.0.0": "INCOMPATIBLE",
+      ">=1.0.0 <=2.0.0": "FIELD"
+    },
+    "nextExam": {
+      "2027-01-05T01:29:59Z": "1月6日 09:30 · 还有 1 天 1 小时",
+      "2027-01-05T01:30:01Z": "1月6日 09:30 · 还有 1 天 0 小时",
+      "2027-01-05T01:31:00Z": "1月6日 09:30 · 还有 23 小时 59 分钟",
+      "2027-01-06T00:30:00Z": "1月6日 09:30 · 还有 1 小时 0 分钟",
+      "2027-01-06T00:31:00Z": "1月6日 09:30 · 还有 59 分钟",
+      "2027-01-06T01:28:59Z": "1月6日 09:30 · 还有 2 分钟",
+      "2027-01-06T01:30:00Z": null
+    }
+  },
+  "$defs": {
+    "Manifest": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "maxLength": 96, "pattern": "^(?!host\\.|official\\.)[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 64, "x-plain": true},
+        "source": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,95}$"},
+        "version": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,9})(\\.(0|[1-9][0-9]{0,9})){2}$"},
+        "kind": {"type": "string", "const": "declarative"},
+        "api": {"$ref": "#/$defs/Api"},
+        "requires": {"$ref": "#/$defs/Requirements"},
+        "permissions": {"type": "array", "items": {"type": "string", "const": "academic.exams.read"}, "minItems": 0, "maxItems": 1, "uniqueItems": true},
+        "network": {"type": "array", "maxItems": 0},
+        "resources": {"type": "array", "items": {"$ref": "#/$defs/ResourcePath"}, "minItems": 0, "maxItems": 256, "uniqueItems": true},
+        "cards": {"type": "array", "items": {"$ref": "#/$defs/Card"}, "minItems": 1, "maxItems": 8}
+      },
+      "required": ["id", "version", "kind", "api", "requires", "permissions", "network", "cards"],
+      "additionalProperties": false
+    },
+    "Api": {
+      "type": "object",
+      "properties": {
+        "min": {"type": "integer", "minimum": 1, "maximum": 1},
+        "max": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      },
+      "required": ["min", "max"],
+      "additionalProperties": false
+    },
+    "Requirements": {
+      "type": "object",
+      "properties": {
+        "academic.exams": {"type": "string", "pattern": "^>=[0-9.]+ <[0-9.]+$"}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Card": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,47}$"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 64, "x-plain": true},
+        "view": {"type": "string", "pattern": "^views/[a-z][a-z0-9_-]{0,47}\\.json$"}
+      },
+      "required": ["id", "view"],
+      "additionalProperties": false
+    },
+    "ResourcePath": {
+      "type": "string",
+      "pattern": "^resources/[a-z][a-z0-9_-]{0,47}\\.txt$"
+    },
+    "View": {
+      "oneOf": [
+        {"$ref": "#/$defs/Container"},
+        {"$ref": "#/$defs/Label"},
+        {"$ref": "#/$defs/Progress"},
+        {"$ref": "#/$defs/NextExam"},
+        {"$ref": "#/$defs/Button"}
+      ]
+    },
+    "Container": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "enum": ["group", "list"]},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/View"}, "minItems": 1, "maxItems": 16}
+      },
+      "required": ["type", "children"],
+      "additionalProperties": false
+    },
+    "Label": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "enum": ["title", "text", "status"]},
+        "text": {"type": "string", "minLength": 1, "maxLength": 512, "x-plain": true},
+        "resource": {"$ref": "#/$defs/ResourcePath"}
+      },
+      "required": ["type"],
+      "additionalProperties": false,
+      "oneOf": [{"required": ["text"]}, {"required": ["resource"]}]
+    },
+    "Progress": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "enum": ["progress"]},
+        "percent": {"type": "integer", "minimum": 0, "maximum": 100},
+        "text": {"type": "string", "minLength": 1, "maxLength": 512, "x-plain": true},
+        "resource": {"$ref": "#/$defs/ResourcePath"}
+      },
+      "required": ["type", "percent"],
+      "additionalProperties": false,
+      "oneOf": [{"required": ["text"]}, {"required": ["resource"]}]
+    },
+    "NextExam": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "enum": ["nextExam"]}
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "Button": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string", "enum": ["button"]},
+        "action": {"type": "string", "const": "openExams"},
+        "text": {"type": "string", "minLength": 1, "maxLength": 512, "x-plain": true},
+        "resource": {"$ref": "#/$defs/ResourcePath"}
+      },
+      "required": ["type", "action"],
+      "additionalProperties": false,
+      "oneOf": [{"required": ["text"]}, {"required": ["resource"]}]
+    }
+  }
+}

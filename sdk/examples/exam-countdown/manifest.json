@@ -1,0 +1,12 @@
+{
+  "id": "community.examcountdown",
+  "name": "考试倒计时",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "api": {"min": 1, "max": 1},
+  "kind": "declarative",
+  "requires": {"academic.exams": ">=1.0.0 <2.0.0"},
+  "permissions": ["academic.exams.read"],
+  "network": [],
+  "cards": [{"id": "next", "title": "下一场考试", "view": "views/next.json"}]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "list",
+  "children": [
+    {"type": "title", "text": "GPA 3.70"},
+    {"type": "text", "text": "计入 2 门 · 5 学分"},
+    {"type": "status", "text": "合成样例 · 未读取个人成绩"}
+  ]
+}

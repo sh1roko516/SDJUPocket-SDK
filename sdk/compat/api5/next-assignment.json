@@ -1,0 +1,245 @@
+[
+  {
+    "name": "empty",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [],
+    "expected": null
+  },
+  {
+    "name": "strictly-future",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "已截止",
+        "course": "示例物理",
+        "deadline": "2027-01-04T08:00:00+08:00",
+        "approximate": false
+      },
+      {
+        "title": "刚刚过期",
+        "course": "示例物理",
+        "deadline": "2027-01-03T23:59:59Z",
+        "approximate": false
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "earliest-unsorted",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "阅读笔记",
+        "course": "示例英语",
+        "deadline": "2027-01-06T10:00:00+08:00",
+        "approximate": false
+      },
+      {
+        "title": "实验报告",
+        "course": "示例物理",
+        "deadline": "2027-01-04T08:30:00+08:00",
+        "approximate": false
+      },
+      {
+        "title": "已截止",
+        "course": "示例物理",
+        "deadline": "2027-01-04T08:00:00+08:00",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "实验报告",
+      "course": "示例物理",
+      "deadline": "截止 2027-01-04 08:30",
+      "remaining": "剩余 30 分钟",
+      "urgent": true,
+      "count": 2
+    }
+  },
+  {
+    "name": "stable-tie",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "实验报告",
+        "course": "示例物理",
+        "deadline": "2027-01-04T08:30:00+08:00",
+        "approximate": false
+      },
+      {
+        "title": "同一时刻的另一项",
+        "course": "示例英语",
+        "deadline": "2027-01-04T00:30:00Z",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "实验报告",
+      "course": "示例物理",
+      "deadline": "截止 2027-01-04 08:30",
+      "remaining": "剩余 30 分钟",
+      "urgent": true,
+      "count": 2
+    }
+  },
+  {
+    "name": "under-minute",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "  \t",
+        "course": "​",
+        "deadline": "2027-01-04T00:00:59Z",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "未命名作业",
+      "course": "",
+      "deadline": "截止 2027-01-04 08:00",
+      "remaining": "不足 1 分钟",
+      "urgent": true,
+      "count": 1
+    }
+  },
+  {
+    "name": "minute-floor",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "试题",
+        "course": "示例数学",
+        "deadline": "2027-01-04T00:01:59Z",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "试题",
+      "course": "示例数学",
+      "deadline": "截止 2027-01-04 08:01",
+      "remaining": "剩余 1 分钟",
+      "urgent": true,
+      "count": 1
+    }
+  },
+  {
+    "name": "hour-floor",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "习题",
+        "course": "示例数学",
+        "deadline": "2027-01-04T09:00:01+08:00",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "习题",
+      "course": "示例数学",
+      "deadline": "截止 2027-01-04 09:00",
+      "remaining": "剩余 1 小时 0 分钟",
+      "urgent": true,
+      "count": 1
+    }
+  },
+  {
+    "name": "under-day",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "实验报告",
+        "course": "示例物理",
+        "deadline": "2027-01-05T07:59:59+08:00",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "实验报告",
+      "course": "示例物理",
+      "deadline": "截止 2027-01-05 07:59",
+      "remaining": "剩余 23 小时 59 分钟",
+      "urgent": true,
+      "count": 1
+    }
+  },
+  {
+    "name": "exact-day",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "阅读笔记",
+        "course": "示例英语",
+        "deadline": "2027-01-05T00:00:00Z",
+        "approximate": true
+      }
+    ],
+    "expected": {
+      "title": "阅读笔记",
+      "course": "示例英语",
+      "deadline": "预计截止 2027-01-05 08:00",
+      "remaining": "剩余 1 天 0 小时",
+      "urgent": false,
+      "count": 1
+    }
+  },
+  {
+    "name": "estimated-over-day",
+    "at": "2027-01-04T00:00:00Z",
+    "items": [
+      {
+        "title": "  阅读\n\t笔记 ",
+        "course": "示例‎英语",
+        "deadline": "2027-01-06T02:59:00Z",
+        "approximate": true
+      }
+    ],
+    "expected": {
+      "title": "阅读 笔记",
+      "course": "示例 英语",
+      "deadline": "预计截止 2027-01-06 10:59",
+      "remaining": "剩余 2 天 2 小时",
+      "urgent": false,
+      "count": 1
+    }
+  },
+  {
+    "name": "utf16-bounds",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲📚新",
+        "course": "乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙📚新",
+        "deadline": "2027-01-04T00:30:00Z",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲",
+      "course": "乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙乙📚",
+      "deadline": "截止 2027-01-04 08:30",
+      "remaining": "剩余 30 分钟",
+      "urgent": true,
+      "count": 1
+    }
+  },
+  {
+    "name": "unicode-16-formatting",
+    "at": "2027-01-04T08:00:00+08:00",
+    "items": [
+      {
+        "title": "实验\ud80d\udc3f\u000b报告  <4>",
+        "course": "\u0890示例\u00a0\u2028物理\u0891",
+        "deadline": "2027-01-04T00:30:00Z",
+        "approximate": false
+      }
+    ],
+    "expected": {
+      "title": "实验 报告 <4>",
+      "course": "示例 物理",
+      "deadline": "截止 2027-01-04 08:30",
+      "remaining": "剩余 30 分钟",
+      "urgent": true,
+      "count": 1
+    }
+  }
+]

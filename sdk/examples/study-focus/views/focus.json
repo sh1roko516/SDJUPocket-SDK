@@ -1,0 +1,24 @@
+{
+  "type": "group",
+  "children": [
+    {"type": "ifSetting", "field": "first", "equals": "exam", "children": [
+      {"type": "ifSetting", "field": "exam", "equals": "on", "children": [
+        {"type": "status", "text": "近期考试"},
+        {"type": "nextExam"}
+      ]}
+    ]},
+    {"type": "ifSetting", "field": "course", "equals": "on", "children": [
+      {"type": "status", "text": "下一节课"},
+      {"type": "nextCourse"}
+    ]},
+    {"type": "ifSetting", "field": "first", "equals": "course", "children": [
+      {"type": "ifSetting", "field": "exam", "equals": "on", "children": [
+        {"type": "status", "text": "近期考试"},
+        {"type": "nextExam"}
+      ]}
+    ]},
+    {"type": "ifSetting", "field": "memo", "equals": "on", "children": [
+      {"type": "settingText", "field": "note"}
+    ]}
+  ]
+}

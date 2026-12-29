@@ -1,0 +1,362 @@
+"""Replay local synthetic states as an inert, standalone HTML document."""
+
+import re
+from datetime import datetime, timedelta, timezone
+from html import escape
+from io import BytesIO
+
+from .contract import (ASSIGNMENTS, COURSES, DEFS, EXAMS, PROTOCOL, TITLE_CONTROLS, Invalid,
+                       label, valid_condition, validate)
+
+ZONE = timezone(timedelta(hours=8))
+DEFAULT_TIME = "2027-01-04T08:00:00+08:00"
+FIXTURES = DEFS["Preview"]["properties"]["fixture"]["enum"]
+MAX_PREVIEW_BYTES = 8 * 1024 * 1024
+THEMES = {"light": "浅色", "dark": "深色", "large": "大字体"}
+EMPTY = "暂无待参加的考试"
+COURSE_EMPTY = "今天和明天暂无后续课程或缺少离线课表"
+ASSIGNMENT_EMPTY = "暂无待交作业"
+ASSIGNMENT_LOGIN = "登录学习通后查看待交作业"
+ASSIGNMENT_ERROR = "暂时无法读取作业，请点刷新重试"
+ASSIGNMENT_STALE = "上次结果，更新失败"
+
+
+def clock(value):
+    try:
+        # Python 3.11+ silently drops sub-microseconds, which can reverse an exact
+        # deadline or urgency comparison. Older versions require 3 or 6 digits.
+        if re.search(r"[.,][0-9]{7}", value):
+            raise ValueError
+        value = re.sub(r"[.,]([0-9]{1,6})(?=[Z+-]|$)", lambda m: "." + m[1].ljust(6, "0"), value)
+        parsed = datetime.fromisoformat(value.removesuffix("Z") + ("+00:00" if value.endswith("Z") else ""))
+        if parsed.tzinfo is None:
+            raise ValueError
+        return parsed.astimezone(ZONE)
+    except (ValueError, OverflowError):
+        raise Invalid("dev", "--at", "请使用带时区的 ISO 8601 时间，秒的小数部分最多 6 位") from None
+
+
+def countdown(start, now):
+    minutes = max(1, 1 + (start - now - timedelta(microseconds=1)) // timedelta(minutes=1))
+    if minutes >= 1440:
+        days, hrs = divmod((minutes + 59) // 60, 24)
+        return f"还有 {days} 天 {hrs} 小时"
+    hours, mins = divmod(minutes, 60)
+    if hours:
+        return f"还有 {hours} 小时 {mins} 分钟"
+    return f"还有 {minutes} 分钟"
+
+
+def exam_title(name):
+    # Keep the host's 80 UTF-16 unit bound without emitting half a surrogate pair.
+    return name.encode("utf-16-le")[:160].decode("utf-16-le", errors="ignore")
+
+
+def course_title(name):
+    cleaned = TITLE_CONTROLS.sub(" ", name)
+    return exam_title(" ".join(cleaned.split())).rstrip()
+
+
+def next_course(fixture, now):
+    if fixture in ("courses-empty", "source-unavailable"):
+        return None
+    title = "示例物理" if fixture != "long-title" else "工程应用基础与综合实践" * 10
+    lessons = [(clock("2027-01-04T08:10:00+08:00"), title),
+               (clock("2027-01-05T10:00:00+08:00"), "示例英语")]
+    if fixture == "courses-tomorrow":
+        lessons = lessons[1:]
+    for start, name in lessons:
+        if start > now and (start.date() - now.date()).days in (0, 1):
+            return f"{course_title(name)} · {start.month}月{start.day}日 {start:%H:%M}"
+    return None
+
+
+def next_assignment(items, now):
+    """Project just one item from synthetic pending work. The first deadline wins ties."""
+    first, deadline, count = None, None, 0
+    for item in items:
+        due = clock(item["deadline"])
+        if due <= now:
+            continue
+        count += 1
+        if first is None or due < deadline:
+            first, deadline = item, due
+    if first is None:
+        return None
+    left = deadline - now
+    minutes = left // timedelta(minutes=1)
+    hours, mins = divmod(minutes, 60)
+    if hours >= 24:
+        remaining = f"剩余 {hours // 24} 天 {hours % 24} 小时"
+    elif hours:
+        remaining = f"剩余 {hours} 小时 {mins} 分钟"
+    elif minutes:
+        remaining = f"剩余 {minutes} 分钟"
+    else:
+        remaining = "不足 1 分钟"
+    prefix = "预计截止" if first["approximate"] else "截止"
+    return {"title": course_title(first["title"]) or "未命名作业", "course": course_title(first["course"]),
+            "deadline": f"{prefix} {deadline:%Y-%m-%d %H:%M}", "remaining": remaining,
+            "urgent": left < timedelta(days=1), "count": count}
+
+
+def assignment_frame(fixture, now):
+    if fixture == "assignments-logged-out":
+        return "logged-out", None
+    if fixture in ("offline", "source-unavailable"):
+        return ("offline" if fixture == "offline" else "unavailable"), None
+    if fixture == "assignments-empty":
+        return "empty", None
+    items = [
+        {"title": "实验报告", "course": "示例物理", "deadline": "2027-01-04T08:30:00+08:00", "approximate": False},
+        {"title": "阅读笔记", "course": "示例英语", "deadline": "2027-01-06T10:00:00+08:00", "approximate": False},
+    ]
+    if fixture == "assignments-boundary":
+        items = [dict(items[0], deadline=DEFAULT_TIME)]
+    elif fixture == "assignments-estimated":
+        items = [dict(items[1], deadline="2027-01-05T08:00:00+08:00", approximate=True)]
+    elif fixture == "long-title":
+        items[0].update(title="综合实验报告" * 15, course="工程应用基础与综合实践" * 10)
+    projected = next_assignment(items, now)
+    if fixture == "assignments-stale":
+        return "stale", projected
+    return ("empty" if projected is None else "ok"), projected
+
+
+def configured_views(manifest, views, overrides):
+    """Use local synthetic values independently for each overview card and page slot."""
+    def check_map(values, keys):
+        if not isinstance(values, dict) or values.keys() - set(keys):
+            raise Invalid("dev", "--settings", "配置文件结构或设置标识无效", "REFERENCE")
+
+    def resolve(node, values):
+        kind = node["type"]
+        if kind == "settingText":
+            return {"type": "text", "text": values[node["field"]]}
+        if kind == "ifSetting":
+            if values[node["field"]] != node["equals"]:
+                return None
+            kind = "group"
+        if "children" not in node:
+            return node
+        children = [resolve(item, values) for item in node["children"]]
+        shown = [item for item in children if item is not None]
+        return {"type": kind, "children": shown} if shown else None
+
+    def instance(card, raw):
+        fields = {item["id"]: item for item in card.get("settings", {}).get("fields", [])}
+        check_map(raw, fields)
+        values = {key: item["default"] for key, item in fields.items()}
+        for key, value in raw.items():
+            field = fields[key]
+            if not isinstance(value, str):
+                raise Invalid("dev", "--settings", "配置值须为字符串")
+            if field["type"] == "text":
+                label(value, DEFS["TextField"]["properties"]["default"]["maxLength"], "dev", "--settings")
+            elif not valid_condition(field, value):
+                raise Invalid("dev", "--settings", "配置值不在开关或单选范围内")
+            values[key] = value
+        return resolve(views[card["view"]], values)
+
+    cards = {c["id"]: c for c in manifest["cards"]}
+    specs = manifest.get("pages", [])
+    check_map(overrides, ("cards", "pages"))
+    overview, pages = overrides.get("cards", {}), overrides.get("pages", {})
+    check_map(overview, cards)
+    check_map(pages, (p["id"] for p in specs))
+    rows = {(None, key): instance(card, overview.get(key, {})) for key, card in cards.items()}
+    for page in specs:
+        raw = pages.get(page["id"], {})
+        check_map(raw, page["cards"])
+        for key in page["cards"]:
+            rows[page["id"], key] = instance(cards[key], raw.get(key, {}))
+    return rows
+
+
+def shows(node, kind):
+    return node is not None and (node["type"] == kind or any(shows(item, kind) for item in node.get("children", ())))
+
+
+def frame(fixture, now, needs_exams, *, reads_exams=True, reads_courses=False, needs_courses=False,
+          reads_assignments=False, needs_assignments=False):
+    if fixture not in FIXTURES:
+        raise Invalid("dev", "--fixture", "未知合成场景，请见 dev --help")
+    protected = needs_exams or needs_courses or reads_courses or needs_assignments or reads_assignments
+    state = {"fixture": fixture, "at": now.isoformat(), "result": "ok",
+             "authorization": "granted" if protected else "none"}
+    if fixture == "revoked" and protected:
+        state.update(authorization="denied", result="denied")
+        if reads_courses:
+            state["courseResult"] = "denied"
+        if reads_assignments:
+            state["assignmentResult"] = "denied"
+    elif reads_courses:
+        course = next_course(fixture, now)
+        state["courseResult"] = "ok" if course else "empty"
+        if course:
+            state["course"] = course
+        if not (needs_exams and reads_exams):
+            state["result"] = state["courseResult"]
+    # A navigation button needs permission, but does not subscribe to the data.
+    if needs_exams and reads_exams and state["authorization"] == "granted":
+        if fixture in ("offline", "source-unavailable"):
+            state["result"] = "offline" if fixture == "offline" else "unavailable"
+        else:
+            start = clock("2027-03-01T13:00:00+08:00" if fixture == "cross-term" else "2027-01-06T09:30:00+08:00")
+            if fixture == "exams-empty" or start <= now:
+                state["result"] = "empty"
+            else:
+                name = {"cross-term": "新学期模拟考试", "long-title": "跨学科综合能力与实践应用课程期末考核" * 8}.get(
+                    fixture, "示例数学")
+                state["exam"] = f"{exam_title(name)} · {start.month}月{start.day}日 {start:%H:%M} · {countdown(start, now)}"
+    if reads_assignments and state["authorization"] == "granted":
+        result, assignment = assignment_frame(fixture, now)
+        state["assignmentResult"] = result
+        if assignment is not None:
+            state["assignment"] = assignment
+        if not reads_courses and not (needs_exams and reads_exams):
+            state["result"] = result
+    validate(state, DEFS["Preview"], "dev")
+    return state
+
+
+def render(node, resources, state, page_links=None):
+    if node is None:
+        return "<p>内容已隐藏，可在显示设置中开启。</p>"
+    kind = node["type"]
+    if kind in ("group", "list"):
+        items = [render(child, resources, state, page_links) for child in node["children"]]
+        if kind == "group":
+            return "<div>" + "".join(items) + "</div>"
+        return "<ul>" + "".join(f"<li>{item}</li>" for item in items) + "</ul>"
+    if kind == "nextExam":
+        fallback = "暂时无法更新考试安排" if state["result"] in ("offline", "unavailable") else EMPTY
+        return f'<p class="accent">{escape(state.get("exam", fallback))}</p>'
+    if kind == "nextCourse":
+        return f'<p class="accent">{escape(state.get("course", COURSE_EMPTY))}</p>'
+    if kind == "nextAssignment":
+        result = state["assignmentResult"]
+        if "assignment" not in state:
+            text = {"empty": ASSIGNMENT_EMPTY, "logged-out": ASSIGNMENT_LOGIN,
+                    "stale": f"{ASSIGNMENT_EMPTY} · {ASSIGNMENT_STALE}"}.get(result, ASSIGNMENT_ERROR)
+            return f"<p>{text}</p>"
+        item = state["assignment"]
+        course = f'<p>{escape(item["course"])}</p>' if item["course"] else ""
+        emphasis = ' class="urgent"' if item["urgent"] else ""
+        warning = f"<p>{ASSIGNMENT_STALE}</p>" if result == "stale" else ""
+        return (f'<div class="assignment-row"><p>{item["count"]} 项待交</p>'
+                f'<p{emphasis}>{escape(item["remaining"])}</p></div>'
+                f'<strong class="assignment-title">{escape(item["title"])}</strong>{course}'
+                f'<p>{escape(item["deadline"])}</p>{warning}')
+    if kind == "openPage":
+        # Generated local anchors only. An authored string never becomes a URL.
+        anchor, title = page_links[node["page"]]
+        return f'<a href="#{anchor}">打开插件页面 · {escape(title)}</a>'
+    text = escape(node["text"] if "text" in node else resources[node["resource"]])
+    if kind == "progress":
+        return f'<label>{text} · {node["percent"]}%<progress value="{node["percent"]}" max="100"></progress></label>'
+    if kind == "button":
+        note = f"<small>{text}</small>" if text != "查看考试安排" else ""
+        return f'{note}<button disabled>查看考试安排</button><small>打开宿主考试页（模拟器禁用）</small>'
+    tag = {"title": "h4", "status": "strong", "text": "p"}[kind]
+    return f"<{tag}>{text}</{tag}>"
+
+
+STYLE = """
+body{max-width:1120px;margin:2rem auto;padding:1rem;background:#f2f4f9;color:#16233b;font:16px/1.5 system-ui,sans-serif}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem}
+article{--accent:#274ac4;padding:1rem;border-radius:1rem;background:white;overflow-wrap:anywhere}
+h3,h4,p,ul,li,label,button,strong{margin:.6em 0;display:block}
+h4{font-size:1.2em}
+.dark{--accent:#b5caff;background:#1c2230;color:#fff}
+.large{font-size:150%}
+.accent,strong{color:var(--accent)}
+.assignment-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3em .6em}
+.assignment-row p{margin:0}
+.assignment-title{color:inherit}
+.urgent{color:#af2c21;background:#ffebe7;border-radius:.7em;padding:.15em .5em;font-weight:600}
+.dark .urgent{color:#ffaea6;background:#472725}
+button{color:inherit;font:inherit;border:1px solid;padding:.45em 1em;border-radius:2em;background:transparent}
+progress{display:block;width:100%;accent-color:var(--accent)}
+ul{padding:0}
+li+li{border-top:1px solid #9ea8b5}
+a{display:inline-block;padding:.5em 0;color:var(--accent,#235bbc)}
+.page-card{padding:.7em 0}
+.page-card+.page-card{border-top:1px solid #9ea8b5}
+"""
+
+
+def preview(project, fixtures, now, settings=None):
+    manifest, views, resources = project
+    if not 1 <= len(fixtures) <= 16:
+        raise Invalid("dev", "--replay", "重放帧数应为 1 至 16", "LIMIT")
+    name = manifest.get("name", manifest["id"])
+    # Shared resources and cards can be repeated across four pages, themes and frames.
+    # Charge the actual UTF-8 output as we render, before building an oversized document.
+    output = BytesIO()
+
+    def emit(fragment):
+        data = fragment.encode("utf-8")
+        if output.tell() + len(data) + 1 > MAX_PREVIEW_BYTES:
+            raise Invalid("dev", "--replay", "离线预览超过 8 MiB，请减少帧数或页面内容", "LIMIT")
+        output.write(data)
+        output.write(b"\n")
+
+    for line in (
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8">',
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f"<title>离线预览 · {escape(name)}</title><style>{STYLE}</style><body>",
+        "<h1>插件离线预览</h1><p>合成数据 · +08:00 · 每帧独立，宿主操作禁用。字体、截断、无障碍及宿主状态以 Android 实机为准。</p>",
+    ):
+        emit(line)
+    frames = []
+    cards = {card["id"]: card for card in manifest["cards"]}
+    rows = configured_views(manifest, views, {} if settings is None else settings)
+    reads_exams = any(shows(node, "nextExam") for node in rows.values())
+    reads_courses = any(shows(node, "nextCourse") for node in rows.values())
+    reads_assignments = any(shows(node, "nextAssignment") for node in rows.values())
+    for i, fixture in enumerate(fixtures, 1):
+        state = frame(fixture, now, EXAMS in manifest["requires"], reads_exams=reads_exams,
+                      reads_courses=reads_courses, needs_courses=COURSES in manifest["requires"],
+                      reads_assignments=reads_assignments, needs_assignments=ASSIGNMENTS in manifest["requires"])
+        frames.append(state)
+        result = state["result"]
+        if reads_exams and "courseResult" in state:
+            result = f'考试 {result} · 课程 {state["courseResult"]}'
+        if reads_assignments and (reads_exams or reads_courses):
+            result += f' · 作业 {state["assignmentResult"]}'
+        emit(f'<h2>{i} · {fixture}</h2><p>{state["at"]} · {state["authorization"]} · {result}</p>')
+        if reads_exams and state["result"] in ("offline", "unavailable"):
+            emit(f'<p>{PROTOCOL["errors"][state["result"]][1]}。此场景无考试缓存。</p>')
+        if state["authorization"] == "denied":
+            emit("<p>已撤销授权。宿主同步停用插件并隐藏卡片，前往管理权限后可重新启用。</p>")
+            continue
+        pages = manifest.get("pages", [])
+        ambiguous = len({page["title"] for page in pages}) != len(pages)
+        links = {spec["id"]: (f"frame-{i}-page-{j}",
+                              f'{spec["title"]} · {spec["id"]}' if ambiguous else spec["title"])
+                 for j, spec in enumerate(pages, 1)}
+        if pages:
+            emit(f'<h3 id="frame-{i}-cards">概览卡片</h3>')
+        for key, card in cards.items():
+            content = render(rows[None, key], resources, state, links)
+            emit("<section>")
+            for theme, title in THEMES.items():
+                emit(f'<article class="{theme}"><small>{title} · 本地插件 · {escape(name)}</small>'
+                              f'<h3>{escape(card.get("title", name))}</h3>{content}</article>')
+            emit("</section>")
+        for spec in pages:
+            anchor, heading = links[spec["id"]]
+            emit(f'<h3 id="{anchor}">插件页面 · {escape(heading)}</h3><section>')
+            contents = "".join(
+                f'<div class="page-card"><h4>{escape(cards[key].get("title", name))}</h4>'
+                f'{render(rows[spec["id"], key], resources, state, links)}</div>'
+                for key in spec["cards"]
+            )
+            for theme, title in THEMES.items():
+                emit(f'<article class="{theme}"><small>{title} · 本地插件 · {escape(name)}</small>'
+                              f'{contents}</article>')
+            emit(f'</section><a href="#frame-{i}-cards">返回本帧卡片</a>')
+    emit("</body></html>")
+    return output.getvalue(), frames

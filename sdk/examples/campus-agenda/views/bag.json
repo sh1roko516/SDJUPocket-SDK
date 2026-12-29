@@ -1,0 +1,7 @@
+{
+  "type": "list",
+  "children": [
+    {"type": "text", "text": "带上校园卡、课本和文具。"},
+    {"type": "text", "text": "有考试时，提前核对考场和证件要求。"}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "cards": {
+    "focus": {"memo": "off"}
+  },
+  "pages": {
+    "today": {
+      "focus": {"show": "off", "note": "提交后确认文件可正常打开。"}
+    }
+  }
+}

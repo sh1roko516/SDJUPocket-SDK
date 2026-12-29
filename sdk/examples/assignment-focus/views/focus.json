@@ -1,0 +1,11 @@
+{
+  "type": "group",
+  "children": [
+    {"type": "ifSetting", "field": "show", "equals": "on", "children": [
+      {"type": "nextAssignment"}
+    ]},
+    {"type": "ifSetting", "field": "memo", "equals": "on", "children": [
+      {"type": "settingText", "field": "note"}
+    ]}
+  ]
+}

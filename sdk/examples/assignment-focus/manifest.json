@@ -1,0 +1,29 @@
+{
+  "id": "community.homework",
+  "name": "作业便签",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 5, "max": 5},
+  "requires": {"study.assignments": ">=1.0.0 <2.0.0"},
+  "permissions": ["study.assignments.read"],
+  "network": [],
+  "cards": [
+    {
+      "id": "focus",
+      "title": "待交作业",
+      "view": "views/focus.json",
+      "settings": {
+        "version": 1,
+        "fields": [
+          {"type": "toggle", "id": "show", "label": "显示待交作业", "default": "on"},
+          {"type": "toggle", "id": "memo", "label": "显示提示", "default": "on"},
+          {"type": "text", "id": "note", "label": "提交提示", "default": "提交前检查附件。"}
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {"id": "today", "title": "作业提醒", "cards": ["focus"]}
+  ]
+}

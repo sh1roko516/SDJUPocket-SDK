@@ -1,0 +1,8 @@
+{
+  "type": "group",
+  "children": [
+    {"type": "title", "text": "考试倒计时"},
+    {"type": "nextExam"},
+    {"type": "button", "text": "查看考试安排", "action": "openExams"}
+  ]
+}
