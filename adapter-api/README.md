@@ -33,7 +33,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    val contracts = "com.sh1roko.sdjupocket:adapter-api:0.1.0"
+    val contracts = "com.sh1roko.sdjupocket:adapter-api:0.2.0"
     compileOnly(contracts)
     testImplementation(contracts)
 }
@@ -51,7 +51,34 @@ dependencies {
 | 座位 | `SeatSource` | 只提供查询，预约确认与取消由宿主管理 |
 | 地图 | `CampusMapSource` | 主图与可选地点图层分开，接口不提供设备位置 |
 
-实现者只需实现用到的入口。宿主负责登录、会话、缓存和授权，接口声明本身不授予任何权限。现有课表时段、绩点换算和校区时间等默认值沿用首个宿主的口径，适配其他学校前应核对这些假设。
+实现者只需实现用到的入口。宿主负责登录、会话、缓存和授权，接口声明本身不授予任何权限。适配其他学校前请核对绩点换算、时区与校历规则。
+
+## 定义校区校历
+
+每个校区创建一个不可变的 [SchoolCalendar](src/main/kotlin/com/sh1roko/sdjupocket/data/model/SchoolCalendar.kt)，在宿主注册、在线解析、离线恢复和备份校验中复用。下例使用三学期、两个教学时段和周五、周六休息的校区。
+
+```kotlin
+val calendar = SchoolCalendar(
+    schoolName = "海港学院",
+    campus = "北校区",
+    zone = ZoneId.of("Asia/Tokyo"),
+    slots = listOf("08:30" to "09:15", "09:50" to "10:35"),
+    terms = listOf(TermStart(9, weeks = 16), TermStart(1, weeks = 12), TermStart(5, weeks = 12)),
+    weekends = setOf(5, 6),
+)
+val today = Instant.parse("2027-05-02T15:30:00Z").atZone(calendar.zone).toLocalDate()
+val term = calendar.current(today)  // 2026-2027-3
+val semester = Semester(LocalDate.of(2027, 5, 3), 12)
+require(calendar.containsStart(term, semester.firstMonday))
+val index = ScheduleIndex.Builder(semester, calendar).apply {
+    add("2027-05-03", 1, "航海实训", "实训楼", "09:50", "10:35")
+}.build()
+```
+
+- 学期按学年顺序填写，支持 1 至 6 个。`TermStart(month, day)` 指明名义切换日，允许跨年。每年必须存在该日期。`earliestMonth` 和 `latestMonth` 指定允许的首周周一月份范围，可跨年。`weeks` 与 `suggestedDay` 用于手动课表建议，在线课表应使用学校返回的首周周一和教学周数。`adjacent` 提供跨学期时应考虑的相邻缓存。
+- 时段按当天先后填写，支持 1 至 16 段，时间为 `HH:mm`，不可重叠或跨午夜。课间开始的课程归入下一格，原始起止时间保留在课程详情。休息日使用周一 1 至周日 7 的序号，只影响视觉标记，不能据此丢弃课程。
+- 当前学期、选项、持久化键和开学日期分别使用 `calendar.current`、`choices`、`restore`、`parseKey` 和 `containsStart`。兼容入口 `AcademicTerm.parseKey` 等仍按默认两学期校历工作。学期键本身不携带学校标识，缓存应按学校、账号和学期隔离。
+- 版本 0.2.0 保留旧的 `ScheduleIndex.Builder()` 和 `Builder(semester)`。二者使用 `SchoolCalendar.Legacy`。新校区须显式使用 `Builder(semester, calendar)`。示例见[独立学校工程](../school-starter/README.md)。
 
 ## 检查兼容性
 

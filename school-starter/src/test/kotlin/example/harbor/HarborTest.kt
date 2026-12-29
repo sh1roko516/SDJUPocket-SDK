@@ -42,6 +42,21 @@ class HarborTest {
         assertEquals(courses, doc.index.entriesOn("2026-09-07"))
     }
 
+    @Test fun thirdTermAndSixthPeriodRoundTrip() {
+        val term = AcademicTerm(2026, 3)
+        val payload = "2026-2027-3|2027-05-03|12\n2027-05-03|F|航海实训|海港"
+        val adapter = HarborSchedule { payload }
+        val index = immediate { adapter.fetch(term) }.index
+        assertTrue(adapter.acceptsBackup(term, payload))
+        assertTrue(index.calendar === HarborSchedule.calendar)
+        assertEquals(setOf(5, 6), index.calendar.weekends)
+        assertEquals(term, index.calendar.current(LocalDate.of(2027, 5, 3)))
+        assertEquals(6, index.entriesOn("2027-05-03").single().slot)
+        assertThrows(SchoolScheduleError::class.java) {
+            immediate { HarborSchedule { error("unsupported term") }.fetch(AcademicTerm(2026, 4)) }
+        }
+    }
+
     @Test fun midnightFollowsLocalCampusDate() {
         assertEquals(LocalDate.of(2026, 9, 7), HarborSchedule.campusDate(Instant.parse("2026-09-06T15:10:00Z")))
     }
@@ -51,7 +66,7 @@ class HarborTest {
         assertFalse(source.acceptsBackup(term.copy(number = 2), header))
         for (wire in listOf(
             "", "x", header.replace("09-07", "09-08"), header.replace("09-07", "09-31"),
-            "$header\n$row\nbroken", "$header\n$row".replace("|A|", "|F|"),
+            "$header\n$row\nbroken", "$header\n$row".replace("|A|", "|G|"),
             "$header\n2027-01-11|B|过期|", "课".repeat(SchedulePayload.MAX_BYTES / 3 + 1),
         )) {
             assertFalse(source.acceptsBackup(term, wire))
