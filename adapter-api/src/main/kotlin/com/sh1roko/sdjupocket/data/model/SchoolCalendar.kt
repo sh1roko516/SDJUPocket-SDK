@@ -124,17 +124,24 @@ class SchoolCalendar(
     /** Only consult neighbouring caches when the nominal term has no coverage for this day. */
     fun adjacent(date: LocalDate): List<AcademicTerm> {
         val active = current(date)
-        val previous = if (active.number > 1) active.copy(number = active.number - 1)
-            else AcademicTerm(active.startYear - 1, terms.size)
         val next = if (active.number < terms.size) active.copy(number = active.number + 1)
             else AcademicTerm(active.startYear + 1, 1)
-        val old = terms[previous.number - 1]
-        val latest = YearMonth.of(yearOf(previous.startYear, old), old.month).plusMonths(old.after.toLong())
-        // Include the last possible teaching month of a late-starting 30-week local timetable.
-        val until = YearMonth.from(latest.atEndOfMonth().plusWeeks(maxOf(30, old.weeks).toLong()))
+        val month = YearMonth.from(date)
         return buildList {
             if (containsStart(next, date)) add(next)
-            if (YearMonth.from(date) <= until) add(previous)
+            // A long timetable can span several shorter terms. Walk backwards, closest first.
+            // A later opening can be up to ten months after the nominal start, followed by
+            // at most 60 teaching weeks. Two previous academic cycles bound this search.
+            for (year in active.startYear downTo active.startYear - 2) {
+                val last = if (year == active.startYear) active.number - 1 else terms.size
+                for (number in last downTo 1) {
+                    val rule = terms[number - 1]
+                    val nominal = YearMonth.of(yearOf(year, rule), rule.month)
+                    val latest = nominal.plusMonths(rule.after.toLong()).atEndOfMonth()
+                    val until = YearMonth.from(latest.plusWeeks(maxOf(30, rule.weeks).toLong()))
+                    if (month <= until) add(AcademicTerm(year, number))
+                }
+            }
         }
     }
 

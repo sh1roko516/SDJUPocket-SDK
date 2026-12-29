@@ -25,6 +25,14 @@ class SchoolCalendarTest {
         weekends: Set<Int> = setOf(5, 6),
     ) = SchoolCalendar("示例学校", "北校区", ZoneId.of("Asia/Tokyo"), slots, starts, weekends)
 
+    @Test fun shortTermsKeepLongLocalTimetablesReachableAcrossTwoBoundaries() {
+        val calendar = school(listOf(9, 11, 1, 3, 5, 7).map { TermStart(it, weeks = 8) })
+        val day = LocalDate.of(2027, 1, 4)
+        assertEquals(summer, calendar.current(day))
+        assertEquals(listOf(spring, autumn), calendar.adjacent(day).take(2))
+        assertFalse(autumn in calendar.adjacent(day.plusMonths(6)))
+    }
+
     @Test fun legacyRolloversAndAdjacentReadsMatchEveryDayIncludingLeapYear() {
         for (year in 2026..2029) for (i in 1..LocalDate.of(year, 1, 1).lengthOfYear()) {
             val day = LocalDate.ofYearDay(year, i)
