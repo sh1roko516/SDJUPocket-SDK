@@ -5,7 +5,7 @@
 | 我要做什么 | 从这里开始 | 当前接口 |
 | --- | --- | --- |
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.6.0，声明式 API 1–5 |
-| 把学校返回的内容转换为统一数据模型 | [学校适配器](adapter-api/README.md) · [公告示例](adapter-api/src/test/kotlin/example/ExampleNotices.kt) | JVM `adapter-api` 0.1.0 |
+| 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.1.0 |
 
 ## 制作第一张卡片
 
@@ -23,19 +23,24 @@ python sdk/sdplugin inspect dist/my-course.sdplugin
 
 ## 开发学校适配器
 
-使用 JDK 21 和仓库中的 Gradle Wrapper，输出兼容 JVM 17。Windows 使用 `.\gradlew.bat` 替代 `./gradlew`。
+使用 JDK 21、Python 3.10+ 和仓库中的 Gradle Wrapper，输出兼容 JVM 17。Windows 使用 `.\gradlew.bat` 替代 `./gradlew`。在 SDK 根目录运行下列命令，生成一个可独立构建的[海港学院示例工程](school-starter/README.md)。目标目录必须尚未创建。
 
 ```sh
 ./gradlew :adapter-api:check :adapter-api:publish
+python -B tools/create_school.py --out ../harbor
+cd ../harbor
+./gradlew check publish
 ```
 
-`check` 运行合成公告用例，并将公开接口与[已记录的 ABI](adapter-api/api/adapter-api.api)比对。`publish` 仅向本地 `adapter-api/build/repository/` 写入 Maven 制品。适配器工程可将该目录添加为本地 Maven 仓库，依赖 `com.sh1roko.sdjupocket:adapter-api:0.1.0`。实际学校实现由各校独立维护，当前仍随宿主编译。JAR 不能用作手机中的 `.sdplugin` 文件。
+第一步会运行公告用例，比对[公开 ABI](adapter-api/api/adapter-api.api)，将 `com.sh1roko.sdjupocket:adapter-api:0.1.0` 发布到 SDK 本地 Maven 目录。生成器核对制品摘要，再把指定版本、Wrapper 和模板复制到新目录。生成后可将工程移至任意位置，独立测试课表、离线恢复和公开资讯。依赖已缓存时可加 `--offline`。
+
+最后一步把示例适配器写入新工程的 `build/repository/`，不会上传或发布到远端。实际学校实现由各校独立维护，当前仍随宿主编译。JAR 不能用作手机中的 `.sdplugin` 文件。
 
 ## 构建与升级
 
 - `python -B tools/package_sdk.py` 从 Git 当前提交导出组件工具、模板、兼容用例和许可证。在隔离目录检查生成文件并运行测试，通过后才写入 `dist/` 中的 ZIP 和 SHA-256 摘要。编辑期间可直接在 `sdk/` 执行 `python -B -m unittest discover -s tests`。
 - 组件 SDK、声明式 API、适配器 ABI 和应用各自独立版本化。变更以[兼容约定](sdk/COMPATIBILITY.md)为准。不要在没有审阅 API 差异的情况下重写兼容基线。
 - 主应用维护者在应用仓库运行 `python tools/sdk/sync.py --from ../SDJUPocket-SDK` 选择已审阅的提交。核对变更后将锁定文件、示例、兼容用例和契约源码一并提交。普通 Android 构建只使用已锁定的输入。
-- 主分支 CI 构建组件 SDK 与适配器本地仓库并保留三天。此流程不创建 GitHub Release，也不需要应用或组件签名密钥。
+- 主分支 CI 构建组件 SDK 与适配器本地仓库，另在独立目录离线验证学校模板。构建产物保留三天。此流程不创建 GitHub Release，也不需要应用或组件签名密钥。
 
 [更新记录](CHANGELOG.md) · [MIT License](LICENSE)

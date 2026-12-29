@@ -14,6 +14,8 @@
 
 ## 从自己的工程使用
 
+新建学校工程时，可在 SDK 根目录完成上面的发布步骤后运行 `python -B tools/create_school.py --out ../harbor`。生成器将固定版本的契约库、Gradle Wrapper、合成用例和[课表及资讯示例](../school-starter/README.md)复制到新目录，供独立构建。已有工程可按下列步骤手动接入。
+
 当前接口版本见 [gradle.properties](../gradle.properties)。构建使用 Kotlin 2.4.20、JVM 17。任务 `:adapter-api:publish` 在接口检查和测试通过后将 JAR、源码、POM 和 Gradle 元数据写入 `adapter-api/build/repository/`。这一步只写本地目录，无需发布凭据。
 
 将生成的 `repository/` 复制为适配器工程的 `vendor/sdk/`，在该工程的 `settings.gradle.kts` 内配置本地 Maven 仓库。
