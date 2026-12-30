@@ -44,7 +44,7 @@ class WeekTest(unittest.TestCase):
         self.assertEqual({"manifest.json", "views/week.json"}, set(FILES))
         self.assertEqual(("community.week", "本周课表"), (PROJECT[0]["id"], PROJECT[0]["name"]))
         project(api={"min": 6, "max": 100})
-        for changes in (dict(api={"min": 5, "max": 6}), dict(api={"min": 8, "max": 8}),
+        for changes in (dict(api={"min": 5, "max": 6}), dict(api={"min": 9, "max": 9}),
                         dict(permissions=["schedule.next.read"]), dict(requires={}, permissions=[]),
                         dict(network=["https://example.org"])):
             with self.subTest(changes=changes), self.assertRaises(Invalid):

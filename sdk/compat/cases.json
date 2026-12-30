@@ -36,7 +36,7 @@
     "name": "wrong-api",
     "valid": false,
     "files": {
-      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":9,\"max\":9},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
       "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
     }
   },
@@ -959,6 +959,182 @@
     "files": {
       "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}}]}",
       "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]]}"
+    }
+  },
+  {
+    "name": "tables-pair",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"教室\"}},{\"target\":\"exams\",\"title\":\"考试计划\",\"columns\":{\"name\":\"考试标题\",\"date\":\"考试日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"考场\",\"type\":\"形式\",\"seat\":\"座次\"}}]}"
+    }
+  },
+  {
+    "name": "tables-minimum",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-maximum",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"A\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"a\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"B\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-two-targets",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"教室\"}},{\"target\":\"exams\",\"title\":\"教学安排\",\"columns\":{\"name\":\"考试标题\",\"date\":\"考试日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"考场\",\"type\":\"形式\",\"seat\":\"座次\"}}]}"
+    }
+  },
+  {
+    "name": "tables-case-sensitive",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"A\",\"date\":\"上课日\",\"start\":\"a\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-mixed",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"a\",\"view\":\"views/a.json\"}],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"教室\"}},{\"target\":\"exams\",\"title\":\"考试计划\",\"columns\":{\"name\":\"考试标题\",\"date\":\"考试日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"考场\",\"type\":\"形式\",\"seat\":\"座次\"}}]}",
+      "views/a.json": "{\"type\":\"text\",\"text\":\"hello\"}"
+    }
+  },
+  {
+    "name": "tables-missing-cards",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"教室\"}},{\"target\":\"exams\",\"title\":\"考试计划\",\"columns\":{\"name\":\"考试标题\",\"date\":\"考试日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"考场\",\"type\":\"形式\",\"seat\":\"座次\"}}]}"
+    }
+  },
+  {
+    "name": "tables-no-contributions",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[]}"
+    }
+  },
+  {
+    "name": "tables-low-min",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-empty",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[]}"
+    }
+  },
+  {
+    "name": "tables-too-many",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"0\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"1\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"2\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"3\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"4\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-title-conflict",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}},{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"教室\"}}]}"
+    }
+  },
+  {
+    "name": "tables-unsupported",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"grades\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-unknown-field",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"},\"mode\":\"append\"}]}"
+    }
+  },
+  {
+    "name": "tables-title-space",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\" A\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-title-utf16",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-title-control",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"a‮\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-missing-column",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-schedule-seat",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"seat\":\"座位\"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-exam-invalid",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"exams\",\"title\":\"考试计划\",\"columns\":{\"name\":\"考试标题\",\"date\":\"考试日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"考场\",\"type\":\"形式\",\"seat\":\"座次\",\"phone\":\"电话\"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-duplicate",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"开始\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-space",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\",\"place\":\"A \"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-empty",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-nonstring",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":1,\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"结束\"}}]}"
+    }
+  },
+  {
+    "name": "tables-column-field-width",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.tables\",\"name\":\"课表和考试表头\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[],\"tableMappings\":[{\"target\":\"schedule\",\"title\":\"教学安排\",\"columns\":{\"name\":\"课程标题\",\"date\":\"上课日\",\"start\":\"开始\",\"end\":\"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\"}}]}"
     }
   }
 ]

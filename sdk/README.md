@@ -1,8 +1,8 @@
 # 口袋电机离线插件 SDK
 
-组件 SDK 0.9.0 支持声明式插件 API 1 至 7。开发组件只需要 Python 3.10 或更新版本的标准库，无需安装 Android 工具、登录学校、连接手机或提供签名材料。打包和预览只处理本地目录、合成样例和 `.sdplugin` 文件。[发布前预检](catalog/README.md#发布前预检)可核对一整份目录，检查签名目录还需要 JDK 17 或更新版本。SDK 版本、宿主应用版本、插件版本和 API 级别分别演进。
+组件 SDK 0.10.0 支持声明式插件 API 1 至 8。开发组件只需要 Python 3.10 或更新版本的标准库，无需安装 Android 工具、登录学校、连接手机或提供签名材料。打包和预览只处理本地目录、合成样例和 `.sdplugin` 文件。[发布前预检](catalog/README.md#发布前预检)可核对一整份目录，检查签名目录还需要 JDK 17 或更新版本。SDK 版本、宿主应用版本、插件版本和 API 级别分别演进。
 
-[兼容政策](COMPATIBILITY.md) 列出已支持的能力与迁移窗口。可以独立复验 [API 1 历史样例](compat/api1/README.md)、[API 2 课程卡边界](compat/api2/README.md)、[API 3 页面用例](tests/test_api3_pages.py)、[API 4 设置用例](tests/test_api4_settings.py)、[API 5 作业时间边界](compat/api5/next-assignment.json)、[API 6 周课表边界](compat/api6/schedule-week.json) 和 [API 7 考试摘要](tests/test_api7_exam_summary.py)。
+[兼容政策](COMPATIBILITY.md) 列出已支持的能力与迁移窗口。可以独立复验 [API 1 历史样例](compat/api1/README.md)、[API 2 课程卡边界](compat/api2/README.md)、[API 3 页面用例](tests/test_api3_pages.py)、[API 4 设置用例](tests/test_api4_settings.py)、[API 5 作业时间边界](compat/api5/next-assignment.json)、[API 6 周课表边界](compat/api6/schedule-week.json)、[API 7 考试摘要](tests/test_api7_exam_summary.py) 和 [API 8 表头映射](tests/test_api8_tables.py)。
 
 ## 单独使用 SDK
 
@@ -183,6 +183,35 @@ python sdk/sdplugin build ./exam-card
 
 科目和时间固定在前。`details` 接受 1 至 4 行，每行非空，四个字段各出现一次。若希望先显示考试类型，可改为 `[["type"], ["place", "seat"], ["count"]]`。用户在宿主选择显示一场或最近三场，以及是否显示地点、座位号和类型。关闭或未公布的座位号不占位置。地点或时间未公布时显示对应提示。总场次只在最后一项显示，包含未展示的场次。紧凑卡片中同一行的多个字段换行显示。点击卡片由宿主打开考试安排，插件不能传入跳转目标。
 
+## 用同一个插件提供课表与考试表头
+
+学生拿到的表格可能使用「授课日」和「开考日」等自定义表头。插件可以在 [manifest.json](examples/table-mapping/manifest.json) 里声明列名对应关系。在仓库根目录运行以下命令即可预览映射、生成一个只包含清单的安装包。
+
+```shell
+python sdk/sdplugin create ./tables --template table-mapping
+python sdk/sdplugin check ./tables
+python sdk/sdplugin dev ./tables
+python sdk/sdplugin build ./tables
+python sdk/sdplugin inspect dist/tables.sdplugin
+```
+
+打开 `dist/tables.preview.html` 检查两套对应关系。`check` 和 `inspect` 输出的 `tableMappings` 也可直接对照表头。需要修改源列名时仅替换 `columns` 各项的值。插件不接收表格文件、路径、行数据或账号信息，无法执行表达式。宿主在用户选择文件与映射、核对结果并确认后写入本地。
+
+| 清单字段 | 约束 |
+| --- | --- |
+| `api.min` | 至少为 8。没有映射的旧包继续按原规则校验 |
+| `tableMappings` | 可省略，声明时为 1 至 4 项。每项只接受 `target`、`title`、`columns` |
+| `target` | `schedule` 对应课表，`exams` 对应考试 |
+| `title` | 同一导入目标内唯一。标题和列名均为 1 至 40 个 UTF-16 码元的单行纯文本，首尾禁止 ASCII 空格，区分大小写 |
+| `columns` | 必需 `name`、`date`、`start`、`end`，可选 `place`。考试另可指定 `type` 和 `seat`。同一套映射中的列名必须互不相同 |
+| `cards` | 仍为必填。声明映射时允许空数组。纯映射包的 `permissions`、`network` 为空数组，`requires` 为空对象。混合包内的卡片按原权限规则校验 |
+
+在手机安装并启用 `tables.sdplugin` 后，用以下合成文件分别测试两个来源。把 CSV 放在插件工程外，使用 UTF-8、英文逗号、`yyyy-MM-dd` 日期和 `HH:mm` 时间。
+
+1. 在课表来源中选择覆盖 2027 年 3 月 1 日至 2 日的学期，再选择[课程样例](fixtures/schedule.csv)和「教学安排」。预览有两节课，第二节课名中的英文逗号应保留。
+2. 在考试安排的来源中选择[考试样例](fixtures/exams.csv)和「考试计划」。预览有两场考试，第一场座次为 09，第二场没有座次。
+3. 检查预览中的日期、时刻和地点。首次演练可取消导入，再次选择文件后确认。停用扩展只移除可选映射，已确认的数据由宿主管理。
+
 ## 示例列表
 
 只想先看手机上的效果，可以打开「更多 → 个性化 → 扩展管理 → 本地安装 → 从示例开始」。提供此入口的宿主随应用附带 `quick-note`、`next-course`、`assignment-focus` 和 `week-schedule`。预览使用合成内容，安装后仍需手动启用。下一节课、本周课表与作业分别授权，随身便签无需授权。启用后点「添加到概览 → 添加 → 查看」，就能在实际布局上测试卡片。
@@ -200,11 +229,12 @@ python sdk/sdplugin build ./exam-card
 | `sdplugin create note --template quick-note` | [随身便签](examples/quick-note) 只显示本地可编辑的文本，无需授权。适合练习卡片设置 |
 | `sdplugin create focus --template study-focus` | 课程、考试和提醒可以在概览和「今日学习」分别设置 |
 | `sdplugin create exams --template exam-summary` | 声明考试摘要读取，使用 `--fixture exam-summary-three` 查看三场考试的布局 |
+| `sdplugin create tables --template table-mapping` | 仅提供课表与考试的表头映射，无卡片，无需申请读取权限 |
 | `sdplugin create week --template week-schedule` | 只声明本周课表读取，使用 `--fixture week-partial` 预览部分缓存 |
 | `sdplugin create homework --template assignment-focus` | 仅声明待交作业读取，使用 `--fixture assignments-next` 预览 |
 | `sdplugin create gpa --template gpa-summary` | 无权限，静态展示合成 GPA 3.70，计入两门课、共五学分 |
 
-GPA 示例只演示已投影成绩的展示。API 1 至 7 均不能读取真实成绩。在仓库根目录执行 `python sdk/examples/gpa_fixture.py` 可复算示例视图。它用合成的有效绩点乘学分再除以总学分，四舍五入保留两位。三学分对应 3.9，两学分对应 3.4。跳过缺失或非正学分、无绩点和不可计入的行。样例假设上游已经完成学期内去重和绩点换算，没有自建学校换算表。Python 文件留在示例包外，手机只展示静态结果。
+GPA 示例只演示已投影成绩的展示。API 1 至 8 均不能读取真实成绩。在仓库根目录执行 `python sdk/examples/gpa_fixture.py` 可复算示例视图。它用合成的有效绩点乘学分再除以总学分，四舍五入保留两位。三学分对应 3.9，两学分对应 3.4。跳过缺失或非正学分、无绩点和不可计入的行。样例假设上游已经完成学期内去重和绩点换算，没有自建学校换算表。Python 文件留在示例包外，手机只展示静态结果。
 
 ### 手动导入
 

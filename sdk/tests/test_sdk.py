@@ -249,7 +249,7 @@ class CommandTest(unittest.TestCase):
         info = self.run_cli("info")
         self.assertEqual(PROTOCOL["sdk"], info["sdk"])
         self.assertEqual("declarative", info["kind"])
-        self.assertEqual({"min": 1, "max": 7}, info["api"])
+        self.assertEqual({"min": 1, "max": 8}, info["api"])
         self.assertEqual({
             "academic.exams": {"since": 1, "version": "1.0.0", "permission": "academic.exams.read"},
             "schedule.next": {"since": 2, "version": "1.0.0", "permission": "schedule.next.read"},
@@ -264,7 +264,8 @@ class CommandTest(unittest.TestCase):
 
     def test_from_empty_directory(self):
         for name in ("declarative", "hello-world", "exam-countdown", "gpa-summary", "next-course",
-                     "campus-agenda", "study-focus", "quick-note", "assignment-focus", "week-schedule", "exam-summary"):
+                     "campus-agenda", "study-focus", "quick-note", "assignment-focus", "week-schedule", "exam-summary",
+                     "table-mapping"):
             with self.subTest(template=name):
                 target = "exam-card" if name == "declarative" else name
                 self.run_cli("create", target, "--template", name)
@@ -279,6 +280,12 @@ class CommandTest(unittest.TestCase):
                     self.assertEqual([], checked["permissions"])
                     self.assertEqual({}, checked["requires"])
                     self.assertEqual({"note": 1}, checked["settingsVersions"])
+                if name == "table-mapping":
+                    self.assertEqual({"min": 8, "max": 8}, checked["api"])
+                    self.assertEqual([], checked["permissions"])
+                    self.assertEqual([], checked["cards"])
+                    self.assertEqual(["schedule", "exams"], [m["target"] for m in checked["tableMappings"]])
+                    self.assertEqual("none", demo["frames"][0]["authorization"])
                 if name == "exam-summary":
                     self.assertEqual({"min": 7, "max": 7}, checked["api"])
                     self.assertEqual(["academic.exams.summary.read"], checked["permissions"])

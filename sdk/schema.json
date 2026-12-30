@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "口袋电机声明式插件 API 1–7",
+  "title": "口袋电机声明式插件 API 1–8",
   "description": "入口为 manifest.json，视图文件入口为 #/$defs/View。离线模拟消息不放入包内。",
   "$ref": "#/$defs/Manifest",
   "x-protocol": {
-    "sdk": "0.9.0",
-    "api": 7,
+    "sdk": "0.10.0",
+    "api": 8,
     "kind": "declarative",
-    "compatibility": "各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5，整周课表至少为 6，考试摘要至少为 7。只提高 api.max 不会开启新功能。",
+    "compatibility": "各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5，整周课表至少为 6，考试摘要至少为 7，表头映射至少为 8。只提高 api.max 不会开启新功能。",
     "limits": {
       "archiveBytes": 4194304,
       "expandedBytes": 8388608,
@@ -153,6 +153,20 @@
           "stale",
           "loading",
           "refreshing"
+        ]
+      },
+      {
+        "id": "tableMappings",
+        "version": "1",
+        "since": "8",
+        "status": "稳定",
+        "permission": "无新权限",
+        "scope": "仅在宿主的表格导入界面提供可选列名",
+        "limits": "每包 1–4 套课表或考试映射，可使用空卡片数组。同一目标内标题唯一，每套映射内列名唯一，均区分大小写。插件无文件访问、写入或自动执行权限",
+        "errors": [
+          "FIELD",
+          "LIMIT",
+          "INCOMPATIBLE"
         ]
       },
       {
@@ -324,9 +338,9 @@
           "items": {
             "$ref": "#/$defs/Card"
           },
-          "minItems": 1,
+          "minItems": 0,
           "maxItems": 8,
-          "description": "插件贡献的卡片"
+          "description": "插件贡献的卡片。提供表头映射时可传空数组，否则至少 1 张"
         },
         "pages": {
           "type": "array",
@@ -336,6 +350,15 @@
             "$ref": "#/$defs/Page"
           },
           "description": "可选的插件页面，要求 api.min 至少为 3"
+        },
+        "tableMappings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/TableMapping"
+          },
+          "description": "可选的 CSV 表头映射，要求 api.min 至少为 8。宿主按用户选择试算并确认导入"
         }
       },
       "required": [
@@ -348,16 +371,39 @@
         "network",
         "cards"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "if": {
+        "required": [
+          "tableMappings"
+        ]
+      },
+      "then": {
+        "properties": {
+          "api": {
+            "properties": {
+              "min": {
+                "minimum": 8
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "cards": {
+            "minItems": 1
+          }
+        }
+      }
     },
     "Api": {
       "type": "object",
-      "description": "宿主 API 闭区间，须覆盖 1 至 7 中至少一个版本。下限不能超过上限",
+      "description": "宿主 API 闭区间，须覆盖 1 至 8 中至少一个版本。下限不能超过上限",
       "properties": {
         "min": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 7,
+          "maximum": 8,
           "description": "包含下限"
         },
         "max": {
@@ -1366,6 +1412,138 @@
       "required": [
         "title",
         "time"
+      ],
+      "additionalProperties": false
+    },
+    "TableLabel": {
+      "type": "string",
+      "description": "映射标题或 CSV 源列名，首尾禁止 ASCII 空格",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^ ](?:.*[^ ])?$",
+      "x-plain": true
+    },
+    "TableMapping": {
+      "description": "按目标选择字段。同一目标内的标题不能重复。",
+      "x-discriminator": "target",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ScheduleMapping"
+        },
+        {
+          "$ref": "#/$defs/ExamMapping"
+        }
+      ]
+    },
+    "ScheduleMapping": {
+      "type": "object",
+      "description": "课表表头映射",
+      "properties": {
+        "target": {
+          "type": "string",
+          "description": "导入目标",
+          "enum": [
+            "schedule"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "columns": {
+          "$ref": "#/$defs/ScheduleColumns"
+        }
+      },
+      "required": [
+        "target",
+        "title",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "ScheduleColumns": {
+      "type": "object",
+      "description": "课表名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "date": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "start": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "end": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "place": {
+          "$ref": "#/$defs/TableLabel"
+        }
+      },
+      "required": [
+        "name",
+        "date",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "ExamMapping": {
+      "type": "object",
+      "description": "考试表头映射",
+      "properties": {
+        "target": {
+          "type": "string",
+          "description": "导入目标",
+          "enum": [
+            "exams"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "columns": {
+          "$ref": "#/$defs/ExamColumns"
+        }
+      },
+      "required": [
+        "target",
+        "title",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "ExamColumns": {
+      "type": "object",
+      "description": "考试名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "date": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "start": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "end": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "place": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "seat": {
+          "$ref": "#/$defs/TableLabel"
+        },
+        "type": {
+          "$ref": "#/$defs/TableLabel"
+        }
+      },
+      "required": [
+        "name",
+        "date",
+        "start",
+        "end"
       ],
       "additionalProperties": false
     }

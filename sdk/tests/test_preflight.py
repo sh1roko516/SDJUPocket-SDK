@@ -68,6 +68,12 @@ class PreflightTest(unittest.TestCase):
         self.assertEqual([True, False], [entry["installable"] for entry in old["entries"]])
         self.assertTrue(preflight(self.index, 7)["compatible"])
 
+    def test_cardless_mapping_uses_api_eight(self):
+        self.catalog["entries"].append(self.example("table-mapping"))
+        self.run_check()
+        self.assertEqual([True, False], [entry["installable"] for entry in preflight(self.index, 7)["entries"]])
+        self.assertTrue(preflight(self.index, 8)["compatible"])
+
     def test_manifest_and_index_must_agree(self):
         for field, value in [("id", "other.id"), ("name", "另一个"), ("version", "0.2.0"), ("permissions", []),
                              ("size", 1), ("apiMax", 3), ("sha256", "a"*64), ("file", "../exam-countdown.sdplugin")]:

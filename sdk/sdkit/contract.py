@@ -109,10 +109,13 @@ def validate(value, schema, file, path="$"):
     """Validate the closed subset of JSON Schema used by schema.json, including View unions."""
     schema = resolve(schema)
     if "type" not in schema:
+        discriminator = schema.get("x-discriminator", "type")
         if isinstance(value, dict):
             for branch in schema["oneOf"]:
-                if value.get("type") in resolve(branch)["properties"]["type"]["enum"]:
+                if value.get(discriminator) in resolve(branch)["properties"][discriminator]["enum"]:
                     return validate(value, branch, file, path)
+        if discriminator == "target":
+            raise Invalid(file, path + ".target", "表格导入目标仅支持 schedule 或 exams")
         reason = "不支持此设置类型" if schema is DEFS["SettingField"] else "不支持此组件，视图必须是内联树，不能引用其他视图"
         raise Invalid(file, path + ".type", reason)
     kind = schema["type"]
@@ -143,6 +146,8 @@ def validate(value, schema, file, path="$"):
     elif kind == "string":
         if schema.get("x-plain"):
             label(value, schema["maxLength"], file, path)
+            if "pattern" in schema and not re.fullmatch(schema["pattern"], value):
+                raise Invalid(file, path, schema["description"])
         elif units(value) > schema.get("maxLength", LIMITS["stringUnits"]) or not re.fullmatch(
             schema.get("pattern", r"(?s).*"), value
         ):
@@ -207,6 +212,21 @@ def unpack(files):
     api = manifest["api"]
     if api["min"] > api["max"]:
         raise Invalid(MANIFEST, "$.api", "API 下限不能超过上限", "INCOMPATIBLE")
+    if "tableMappings" in manifest:
+        if api["min"] < 8:
+            raise Invalid(MANIFEST, "$.tableMappings", "表头映射要求 api.min 至少为 8", "INCOMPATIBLE")
+        titles = set()
+        for i, mapping in enumerate(manifest["tableMappings"]):
+            path = f"$.tableMappings[{i}]"
+            key = mapping["target"], mapping["title"]
+            if key in titles:
+                raise Invalid(MANIFEST, path + ".title", "同一导入目标的映射标题重复")
+            titles.add(key)
+            columns = mapping["columns"].values()
+            if len(set(columns)) != len(columns):
+                raise Invalid(MANIFEST, path + ".columns", "同一映射内的源列名重复")
+    elif not manifest["cards"]:
+        raise Invalid(MANIFEST, "$.cards", "未提供表头映射时至少需要一张卡片", "LIMIT")
     dependencies = manifest["requires"]
     if set(manifest["permissions"]) != {CAPABILITIES[key]["permission"] for key in dependencies}:
         raise Invalid(MANIFEST, "$.permissions", "权限和依赖须同时声明或省略对应项", "DEPENDENCY")

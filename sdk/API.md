@@ -1,10 +1,10 @@
-# 口袋电机声明式插件 API 1–7
+# 口袋电机声明式插件 API 1–8
 
-SDK 0.9.0 · 由 `sdplugin generate` 从 [schema.json](schema.json) 生成。
+SDK 0.10.0 · 由 `sdplugin generate` 从 [schema.json](schema.json) 生成。
 
 入口为 manifest.json，视图文件入口为 #/$defs/View。离线模拟消息不放入包内。
 
-各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5，整周课表至少为 6，考试摘要至少为 7。只提高 api.max 不会开启新功能。
+各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5，整周课表至少为 6，考试摘要至少为 7，表头映射至少为 8。只提高 api.max 不会开启新功能。
 
 ## 能力目录
 
@@ -18,6 +18,7 @@ SDK 0.9.0 · 由 `sdplugin generate` 从 [schema.json](schema.json) 生成。
 | study.assignments 1.0.0 | 5 | 稳定 | study.assignments.read | 当前账号与插件授权。nextAssignment 仅展示待交数量和最早截止的一份作业摘要。无原始列表、正文、链接、跳转或提交。撤权时停用整个插件 | DEPENDENCY, INCOMPATIBLE, denied, offline, unavailable, empty, logged-out, stale |
 | schedule.week 1.0.0 | 6 | 稳定 | schedule.week.read | 按账号和插件单独授权，仅显示当前学校的课表。scheduleWeek 只显示校区本周一至周日的本地课表，每天最多 16 节，每卡最多一个节点（含隐藏分支）。无教师、备注、标识、原始记录、联网或跳转。撤权时停用插件 | DEPENDENCY, INCOMPATIBLE, denied, unavailable, empty, partial, LIMIT |
 | academic.exams.summary 1.0.0 | 7 | 稳定 | academic.exams.summary.read | 当前账号和已授权的插件。仅由宿主展示一场或最近三场待参加考试。沿用考试卡片开关、教务数据状态和整卡跳转。插件只能定义详情字段的分组与顺序，无法读取原始记录 | DEPENDENCY, INCOMPATIBLE, denied, empty, unavailable, stale, loading, refreshing |
+| tableMappings 1 | 8 | 稳定 | 无新权限 | 仅在宿主的表格导入界面提供可选列名。每包 1–4 套课表或考试映射，可使用空卡片数组。同一目标内标题唯一，每套映射内列名唯一，均区分大小写。插件无文件访问、写入或自动执行权限 | FIELD, LIMIT, INCOMPATIBLE |
 | Preview 1 | SDK 0.1.0 | 实验 | 无账号，纯合成数据 | 本地离线预览。按给定时钟重放至多 16 帧，无宿主消息接口。支持状态独立于授权状态 | denied, offline, unavailable, empty, logged-out, stale, partial |
 
 当前不支持以下能力。
@@ -85,21 +86,22 @@ Bytes 表示字节，Units 表示 UTF-16 码元，层级从 1 开始。
 | `source` | `string` | 否 | 作者声明的来源标识，默认 local，不证明发布者身份 · `^[a-z][a-z0-9._-]{0,95}$` |
 | `version` | `string` | 是 | 三段非负整数，各段上限 2147483647，不允许多余前导零 · `^(0\|[1-9][0-9]{0,9})(\.(0\|[1-9][0-9]{0,9})){2}$` |
 | `kind` | `"declarative"` | 是 | 仅声明式 |
-| `api` | `Api` | 是 | 宿主 API 闭区间，须覆盖 1 至 7 中至少一个版本。下限不能超过上限 |
+| `api` | `Api` | 是 | 宿主 API 闭区间，须覆盖 1 至 8 中至少一个版本。下限不能超过上限 |
 | `requires` | `Requirements` | 是 | 能力范围，零权限时使用空对象 |
 | `permissions` | `Array<"academic.exams.read" \| "schedule.next.read" \| "study.assignments.read" \| "schedule.week.read" \| "academic.exams.summary.read">` | 是 | 与 requires 和组件使用一一对应。声明不等于授权 · 0–5 项 · 不可重复 |
 | `network` | `[]` | 是 | 固定为空数组 · 0–0 项 |
 | `resources` | `Array<ResourcePath>` | 否 | 可选，列出所有使用的文本资源 · 0–256 项 · 不可重复 |
-| `cards` | `Array<Card>` | 是 | 插件贡献的卡片 · 1–8 项 |
+| `cards` | `Array<Card>` | 是 | 插件贡献的卡片。提供表头映射时可传空数组，否则至少 1 张 · 0–8 项 |
 | `pages` | `Array<Page>` | 否 | 可选的插件页面，要求 api.min 至少为 3 · 1–4 项 |
+| `tableMappings` | `Array<TableMapping>` | 否 | 可选的 CSV 表头映射，要求 api.min 至少为 8。宿主按用户选择试算并确认导入 · 1–4 项 |
 
 ### Api
 
-宿主 API 闭区间，须覆盖 1 至 7 中至少一个版本。下限不能超过上限
+宿主 API 闭区间，须覆盖 1 至 8 中至少一个版本。下限不能超过上限
 
 | 字段 | 类型 | 必需 | 说明 |
 | --- | --- | --- | --- |
-| `min` | `number` | 是 | 包含下限 · 1–7 |
+| `min` | `number` | 是 | 包含下限 · 1–8 |
 | `max` | `number` | 是 | 包含上限 · 1–2147483647 |
 
 ### Requirements
@@ -401,3 +403,63 @@ API 7 起，需 academic.exams.summary.read。只能作为卡片根节点，允�
 | `place` | `string` | 否 | 考试地点或地点待公布 |
 | `seat` | `string` | 否 | 已公布的座位号 |
 | `type` | `string` | 否 | 考试类型 |
+
+### TableLabel
+
+映射标题或 CSV 源列名，首尾禁止 ASCII 空格
+
+`string`
+
+`^[^ ](?:.*[^ ])?$`
+
+### TableMapping
+
+按目标选择字段。同一目标内的标题不能重复。
+
+`ScheduleMapping | ExamMapping`
+
+### ScheduleMapping
+
+课表表头映射
+
+| 字段 | 类型 | 必需 | 说明 |
+| --- | --- | --- | --- |
+| `target` | `"schedule"` | 是 | 导入目标 |
+| `title` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `columns` | `ScheduleColumns` | 是 | 课表名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。 |
+
+### ScheduleColumns
+
+课表名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。
+
+| 字段 | 类型 | 必需 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `date` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `start` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `end` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `place` | `TableLabel` | 否 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+
+### ExamMapping
+
+考试表头映射
+
+| 字段 | 类型 | 必需 | 说明 |
+| --- | --- | --- | --- |
+| `target` | `"exams"` | 是 | 导入目标 |
+| `title` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `columns` | `ExamColumns` | 是 | 考试名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。 |
+
+### ExamColumns
+
+考试名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。
+
+| 字段 | 类型 | 必需 | 说明 |
+| --- | --- | --- | --- |
+| `name` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `date` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `start` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `end` | `TableLabel` | 是 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `place` | `TableLabel` | 否 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `seat` | `TableLabel` | 否 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |
+| `type` | `TableLabel` | 否 | 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 · 最多 40 个 UTF-16 码元 · `^[^ ](?:.*[^ ])?$` |

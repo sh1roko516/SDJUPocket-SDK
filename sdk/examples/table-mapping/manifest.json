@@ -1,0 +1,24 @@
+{
+  "id": "community.tables",
+  "name": "课表和考试表头",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 8, "max": 8},
+  "requires": {},
+  "permissions": [],
+  "network": [],
+  "cards": [],
+  "tableMappings": [
+    {
+      "target": "schedule",
+      "title": "教学安排",
+      "columns": {"name": "课程标题", "date": "上课日", "start": "开始", "end": "结束", "place": "教室"}
+    },
+    {
+      "target": "exams",
+      "title": "考试计划",
+      "columns": {"name": "考试标题", "date": "考试日", "start": "开始", "end": "结束", "place": "考场", "type": "形式", "seat": "座次"}
+    }
+  ]
+}

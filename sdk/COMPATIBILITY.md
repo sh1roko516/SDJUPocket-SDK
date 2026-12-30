@@ -1,4 +1,4 @@
-# 声明式插件 API 1 至 7 的兼容政策
+# 声明式插件 API 1 至 8 的兼容政策
 
 适用于包含这份契约的宿主版本。应用版本、SDK 版本、清单中的 API 范围、能力版本、插件版本和工作区配置版本分别管理。判断兼容性请检查清单与能力声明。应用版本号不能代替这些检查。
 
@@ -6,7 +6,7 @@
 
 | 对象 | 契约 | 测试与参考 |
 | --- | --- | --- |
-| 清单 | `kind` 为 `declarative`。API 范围包含端点，必须包含 1 至 7 中的至少一个版本，下限不能超过上限。每包 1 至 8 张卡。禁止脚本和网络目标 | [清单与限额](API.md)、[原始输入用例](compat/cases.json) |
+| 清单 | `kind` 为 `declarative`。API 范围包含端点，必须包含 1 至 8 中的至少一个版本，下限不能超过上限。每包 1 至 8 张卡。从 API 8 起，提供表头映射时允许 0 张卡。禁止脚本和网络目标 | [清单与限额](API.md)、[原始输入用例](compat/cases.json) |
 | 视图 | API 1 支持内联的 `group`、`list`、`title`、`text`、`status`、`progress`、`nextExam`、`button`。API 2 增加 `nextCourse`。API 3 增加可选的 `pages` 和 `openPage` 节点。API 4 增加可选的 `settings`、`ifSetting` 和 `settingText`。API 5 增加 `nextAssignment`。API 6 增加 `scheduleWeek`。API 7 增加 `examSummary` 整卡。进度为 0 至 100 的整数，文案为单行纯文本 | [类型提示](sdplugin.d.ts)、[原版示例](compat/api1/examples) |
 | `academic.exams` 1.0.0 | 版本范围含下限、不含上限。需要 `academic.exams.read`，只在确实使用考试组件或动作时声明。安装、授权和启用分开进行 | [版本边界](compat/api1/schema.json)、[双端检查](compat/api1/README.md) |
 | `nextExam` | 宿主显示一场考试的名称与时间或待公布提示。名称最多 80 个 UTF-16 码元，避免截断代理对。时间按上海时区，已开始的考试不再倒计时。剩余时间向上取整到分钟，达到 24 小时后向上取整到小时 | [考试示例](examples/exam-countdown)、Api1ExamContractTest |
@@ -18,6 +18,7 @@
 | `study.assignments` 1.0.0 | API 5 起，需要 `study.assignments.read`。只在当前账号授权且显示对应组件时使用待交作业摘要。版本范围包含下限、不含上限 | [作业便签](examples/assignment-focus)、[离线检查](tests/test_api5_assignments.py) |
 | `nextAssignment` | 只接受 `type`。显示未到截止时刻的待交数量和最早截止的一项，同一时刻取原顺序第一项。作业名、课程名各至多 80 个 UTF-16 码元。按上海时间显示截止或预计截止时间，剩余分钟向下取整。严格少于 24 小时仅强调剩余时间。无原始列表、链接和提交动作 | [时间边界](compat/api5/next-assignment.json) |
 | `schedule.week` 1.0.0 | API 6 起，需要 `schedule.week.read`。按账号和插件单独授权。仅显示当前学校本周合并后的本地课表。切换学校后，原学校的读取结果失效。无联网或指定周次能力 | [本周课表](examples/week-schedule)、[离线检查](tests/test_api6_week.py) |
+| `tableMappings` | API 8 起，可单独声明或和卡片一起发布。仅提供手动选择的列名对应关系，无文件读取或写入权限。用户在宿主核对后才导入 | [课表和考试映射](examples/table-mapping)、[检查用例](tests/test_api8_tables.py) |
 | `academic.exams.summary` 1.0.0 | API 7 起，单独申请 `academic.exams.summary.read`。宿主选择一场或三场，处理可选字段、待参加总数和考试页跳转。仅整卡根节点支持 `examSummary`，允许页面引用。详情数组必须完整，不能传设置、动作或数据参数 | [考试摘要](examples/exam-summary)、[离线检查](tests/test_api7_exam_summary.py) |
 | `scheduleWeek` | 仅接受 `type`。每卡最多一处，含隐藏分支。周一至周日逐日显示，区分无课和未知。按有效起始时间排序，相同时保留原顺序。清洗课程名与地点，各至多 80 个 UTF-16 码元。略过无名或起止时间无效的课，每日最多 16 节，标出超出数量 | [日期和数量边界](compat/api6/schedule-week.json) |
 
@@ -62,6 +63,8 @@
 ## 怎样迁移已有插件
 
 API 1 的静态卡、考试卡可以直接使用原包。声明 `min=1, max=2` 的包须满足 API 1 的所有约束。添加下一节课时将下限升至 2，旧宿主会拒绝该包。若还要支持旧宿主，请保留不含新能力的旧版下载。API 2 包仍可只使用原有组件。
+
+API 8 新增 `tableMappings`。保留旧版卡片时，继续用单独的 API 1 至 7 兼容包供旧宿主选择。给包添加映射后必须把 `api.min` 提升到 8。仅提高 `api.max` 无效。检查打包结果时使用 `preflight --host-api 7` 验证旧宿主仍有可用的包。已导入的数据由宿主保存，停用插件后仍可在来源页管理。
 
 API 7 可在同一包的不同卡片中使用考试摘要和倒计时。`nextExam` 的旧授权不包含 `examSummary`。添加摘要时提高 `api.min` 至 7，单独声明新能力与权限，更新后重新授权。为 API 6 及以下宿主保留旧版本，发布前用 `preflight --host-api 6` 检查旧宿主兼容范围。
 

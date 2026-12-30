@@ -14,9 +14,10 @@ export type Manifest = {
   "resources"?: Array<ResourcePath>;
   "cards": Array<Card>;
   "pages"?: Array<Page>;
+  "tableMappings"?: Array<TableMapping>;
 };
 
-/** 宿主 API 闭区间，须覆盖 1 至 7 中至少一个版本。下限不能超过上限 */
+/** 宿主 API 闭区间，须覆盖 1 至 8 中至少一个版本。下限不能超过上限 */
 export type Api = {
   "min": number;
   "max": number;
@@ -240,4 +241,44 @@ export type PreviewExam = {
   "place"?: string;
   "seat"?: string;
   "type"?: string;
+};
+
+/** 映射标题或 CSV 源列名，首尾禁止 ASCII 空格 */
+export type TableLabel = string;
+
+/** 按目标选择字段。同一目标内的标题不能重复。 */
+export type TableMapping = ScheduleMapping | ExamMapping;
+
+/** 课表表头映射 */
+export type ScheduleMapping = {
+  "target": "schedule";
+  "title": TableLabel;
+  "columns": ScheduleColumns;
+};
+
+/** 课表名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。 */
+export type ScheduleColumns = {
+  "name": TableLabel;
+  "date": TableLabel;
+  "start": TableLabel;
+  "end": TableLabel;
+  "place"?: TableLabel;
+};
+
+/** 考试表头映射 */
+export type ExamMapping = {
+  "target": "exams";
+  "title": TableLabel;
+  "columns": ExamColumns;
+};
+
+/** 考试名称、日期、开始和结束时刻必填。值为表头中的列名，不可重复。 */
+export type ExamColumns = {
+  "name": TableLabel;
+  "date": TableLabel;
+  "start": TableLabel;
+  "end": TableLabel;
+  "place"?: TableLabel;
+  "seat"?: TableLabel;
+  "type"?: TableLabel;
 };

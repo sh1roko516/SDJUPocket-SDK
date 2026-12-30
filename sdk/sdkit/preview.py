@@ -486,6 +486,16 @@ def preview(project, fixtures, now, settings=None):
         if state["authorization"] == "denied":
             emit("<p>已撤销授权。宿主同步停用插件并隐藏卡片，前往管理权限后可重新启用。</p>")
             continue
+        if "tableMappings" in manifest:
+            emit("<h3>表格导入</h3><p>在手机上选择文件与映射，核对试算结果后确认。插件无法读取文件。</p>")
+            emit("<section>")
+            for mapping in manifest["tableMappings"]:
+                label = "课表" if mapping["target"] == "schedule" else "考试"
+                emit(f'<article><small>{label} · {escape(name)}</small><h4>{escape(mapping["title"])}</h4>')
+                for field, header in mapping["columns"].items():
+                    emit(f"<p>{escape(header)} → <code>{escape(field)}</code></p>")
+                emit("</article>")
+            emit("</section>")
         pages = manifest.get("pages", [])
         ambiguous = len({page["title"] for page in pages}) != len(pages)
         links = {spec["id"]: (f"frame-{i}-page-{j}",
