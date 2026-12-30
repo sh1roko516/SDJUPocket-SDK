@@ -15,6 +15,7 @@ type StandardNode = { readonly hint?: string } & (
   | { readonly type: 'progress', readonly value: number }
   | (Interactive & { readonly type: 'button' })
   | (Interactive & { readonly type: 'toggle', readonly checked: 0 | 1 })
+  | (Selection & { readonly type: 'menu' })
   | (Selection & { readonly type: 'choice' })
   | (Selection & { readonly type: 'tabs' })
 )
@@ -24,6 +25,7 @@ export type GridCell = Interactive & {
   readonly span?: number
   readonly label: string
   readonly hint?: string
+  readonly badge?: string
   readonly tone?: 'normal' | 'accent' | 'urgent'
 }
 
@@ -34,10 +36,11 @@ export interface FormField {
 }
 
 export type PageNode = NodeLabel & (
-  | { readonly type: 'pager', readonly index: number, readonly count: number }
+  | { readonly type: 'pager', readonly index: number, readonly count: number, readonly hint?: string }
+  | { readonly type: 'calendar', readonly start: string, readonly selected: number, readonly counts: readonly string[] }
   | { readonly type: 'form', readonly fields: readonly FormField[], readonly submit: string }
   | { readonly type: 'grid', readonly columns: readonly string[], readonly rows: readonly string[],
-      readonly cells: readonly GridCell[], readonly activeColumn?: number, readonly empty?: 0 | 1 }
+      readonly cells: readonly GridCell[], readonly presentation?: 'timetable', readonly activeColumn?: number, readonly empty?: 0 | 1 }
   | StandardNode
   | { readonly type: 'metrics', readonly labels: readonly string[], readonly values: readonly string[] }
 )
@@ -49,7 +52,7 @@ export interface PageSection {
 }
 
 export type PageFrame =
-  | { readonly op: 'render', readonly back?: 1, readonly state: string, readonly sections: readonly PageSection[] }
+  | { readonly op: 'render', readonly title?: string, readonly actions?: readonly string[], readonly back?: 1, readonly state: string, readonly sections: readonly PageSection[] }
   | { readonly op: 'patch', readonly state: string, readonly changes: readonly PageNode[] }
 
 export interface PageEvent {
@@ -94,7 +97,7 @@ function readEvent(payload: string): PageEvent {
       try { values = JSON.parse(event.value) } catch { throw new TypeError('Invalid form event') }
       check(Array.isArray(values) && values.length > 0 && values.length <= 8 &&
         values.every(value => isLabel(value, 96, true)), 'form event')
-    } else check(/^(?:[0-3]|previous|next|open|(?:[0-9]|1[0-5]),[0-6])?$/.test(event.value), 'event')
+    } else check(/^(?:[0-9]|[12][0-9]|30|previous|next|open|(?:[0-9]|1[0-5]),[0-6])?$/.test(event.value), 'event')
   }
   return Object.freeze(event)
 }
@@ -135,8 +138,20 @@ function checkFrame(raw: string, requireRender: boolean) {
     if ('enabled' in item) check(item.enabled === 0 || item.enabled === 1, 'enabled')
     switch (item.type) {
       case 'pager':
-        only(item, ['id', 'type', 'label', 'index', 'count'])
+        only(item, [...fields, 'index', 'count'])
         return check(integer(item.count, 1, 30) && integer(item.index, 1, item.count), 'pager')
+      case 'calendar': {
+        only(item, ['id', 'type', 'label', 'start', 'selected', 'counts'])
+        check(typeof item.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.start) &&
+          !item.start.startsWith('0000'), 'calendar start')
+        const start = new Date(item.start + 'T00:00:00Z')
+        check(start.getUTCDay() === 1 && start.toISOString().slice(0, 10) === item.start, 'calendar monday')
+        for (const row of list(item.counts, 30)) {
+          check(typeof row === 'string' && (row === '' || /^(?:0|[1-9]\d?)(?:,(?:0|[1-9]\d?)){6}$/.test(row)),
+            'daily counts')
+        }
+        return check(integer(item.selected, 1, item.counts.length), 'calendar selection')
+      }
       case 'form':
         only(item, ['id', 'type', 'label', 'fields', 'submit'])
         label(item.submit, 24)
@@ -148,7 +163,8 @@ function checkFrame(raw: string, requireRender: boolean) {
         }
         return
       case 'grid': {
-        only(item, ['id', 'type', 'label', 'columns', 'rows', 'cells', 'activeColumn', 'empty'])
+        only(item, ['id', 'type', 'label', 'columns', 'rows', 'cells', 'activeColumn', 'empty', 'presentation'])
+        if ('presentation' in item) check(item.presentation === 'timetable', 'presentation')
         for (const name of list(item.columns, 7)) label(name, 16, true)
         for (const name of list(item.rows, 16)) label(name, 16, true)
         const width = item.columns.length
@@ -159,7 +175,8 @@ function checkFrame(raw: string, requireRender: boolean) {
         if ('activeColumn' in item) check(integer(item.activeColumn!, 0, width - 1), 'column')
         const used = new Set<number>()
         for (const cell of item.cells) {
-          only(cell, ['row', 'col', 'span', 'label', 'hint', 'tone', 'enabled'])
+          only(cell, ['row', 'col', 'span', 'label', 'hint', 'tone', 'enabled', 'badge'])
+          if ('badge' in cell) label(cell.badge!, 16, true)
           const span = 'span' in cell ? cell.span! : 1
           check(integer(cell.row, 0, height - 1) && integer(cell.col, 0, width - 1) &&
             integer(span, 1, height - cell.row), 'grid position')
@@ -194,11 +211,12 @@ function checkFrame(raw: string, requireRender: boolean) {
       case 'toggle':
         only(item, [...interactive, 'checked'])
         return check(item.checked === 0 || item.checked === 1, 'checked')
+      case 'menu':
       case 'choice':
       case 'tabs':
         only(item, [...interactive, 'options', 'selected'])
-        for (const option of list(item.options, 4)) label(option, 16)
-        check(item.options.length >= 2 && new Set(item.options).size === item.options.length, 'options')
+        for (const option of list(item.options, item.type === 'menu' ? 20 : 4)) label(option, item.type === 'menu' ? 48 : 16)
+        check(item.options.length >= (item.type === 'menu' ? 1 : 2) && new Set(item.options).size === item.options.length, 'options')
         return check(Number.isInteger(item.selected) && item.selected >= 0 && item.selected < item.options.length,
           'selected option')
       default: throw new TypeError('Unknown page node')
@@ -206,13 +224,24 @@ function checkFrame(raw: string, requireRender: boolean) {
   }
 
   if (frame.op === 'render') {
-    only(frame, ['op', 'sections', 'state', 'back'])
+    only(frame, ['op', 'sections', 'state', 'back', 'title', 'actions'])
+    if ('title' in frame) label(frame.title!, 24)
     if ('back' in frame) check(frame.back === 1, 'back')
     for (const section of list(frame.sections, 32)) {
       only(section, ['id', 'title', 'nodes'])
       unique(section.id)
       label(section.title, 40, true)
       list(section.nodes, 16).forEach(node)
+    }
+    if ('actions' in frame) {
+      const actions = list(frame.actions!, 2)
+      check(new Set(actions).size === actions.length, 'unique actions')
+      const nodes = frame.sections.flatMap(section => section.nodes)
+      for (const id of actions) {
+        const item = nodes.find(candidate => candidate.id === id)
+        check(item !== undefined && ((item.type === 'button' && item.label.length <= 6) ||
+          (actions.length === 1 && item.type === 'menu' && item.label.length <= 12)), 'action')
+      }
     }
   } else {
     check(frame.op === 'patch' && !requireRender, 'patch')

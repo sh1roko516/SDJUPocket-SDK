@@ -471,7 +471,7 @@ test('invalid page events and frames fail before exchange and still run cleanup'
     await assert.rejects(invoke(input, () => assert.fail('unexpected exchange')), TypeError)
     assert.equal(cleanup, before + 1)
   }
-  for (const input of [page('', '0'), page('', '', 'x'), page('X'), page('task', '4'), page('task', '0', '\n')]) {
+  for (const input of [page('', '0'), page('', '', 'x'), page('X'), page('task', '31'), page('task', '0', '\n')]) {
     await invalid(initial, input)
   }
   const choice = { ...button, type: 'choice', options: ['甲', '乙'], selected: 1 }
@@ -486,7 +486,7 @@ test('invalid page events and frames fail before exchange and still run cleanup'
   ]) await invalid(nodes(bad))
   for (const frame of [
     nodes(), nodes(button, button), { ...initial, state: '课'.repeat(683) },
-    { ...initial, state: '\u202e' }, { ...initial, title: '额外字段' }, { ...initial, sections: [] },
+    { ...initial, state: '\u202e' }, { ...initial, title: '过长'.repeat(13) }, { ...initial, sections: [] },
     { op: 'patch', state: '', changes: [button] },
   ]) await invalid(frame)
   await invalid({ op: 'patch', state: '', changes: [button, button] }, page('next'))
@@ -664,4 +664,56 @@ test('editable schedules have a separate contract with typed weekly metadata and
   assert.throws(() => scheduleWorkspace.request({ op: 'save', week: 2, version: 'a',
     rule: { kind: 'hide', weeks: [2, 2], target: 'foo' } }))
   assert.throws(() => scheduleWorkspace.reply({ op: 'calendar', counts: [[0]], term: '春', start: data.start, weeks: 1 }))
+})
+
+test('term labels select exactly one calendar and never silently fall back', () => {
+  const term = '2026-2027学年第1学期'
+  const request = { week: 1, term, refresh: true }
+  const week = { term, terms: [term, '春季'], week: 1, weeks: 1, start: '2026-12-28', courses: [],
+    counts: [[0, 0, 0, 0, 0, 0, 0]] }
+  assert.deepEqual(scheduleSource.request(request), request)
+  assert.deepEqual(scheduleSource.reply(week, request), week)
+  for (const extra of [{ term: '春季' }, { terms: ['春季'] }, { terms: [term, term] },
+    { counts: [] }, { counts: [[0, 1, 2, 3, 4, 5, -1]] }]) {
+    assert.throws(() => scheduleSource.reply({ ...week, ...extra }, request))
+  }
+  assert.throws(() => scheduleSource.request({ ...request, refresh: 1 }))
+  assert.throws(() => scheduleWorkspace.request({ ...request, op: 'week', term: '' }))
+})
+
+test('toolbar actions reuse declared nodes, calendars distinguish unread from zero', async () => {
+  const term = { id: 'term', label: '第一学期', type: 'menu', options: ['第一学期'], selected: 0 }
+  const dates = { id: 'dates', label: '学年', type: 'calendar', start: '2026-12-28', selected: 2,
+    counts: ['', '0,0,1,0,0,0,0'] }
+  const view = { ...initial, title: '教学日历', actions: ['term'], sections: [{ ...section, nodes: [term, dates] }] }
+  const deliver = frame => definePage({ render: () => frame })(page('dates', '2'), () => ok(null))
+  assert.equal(await deliver(view), 'rendered')
+  for (const actions of [['term', 'term'], ['unknown'], ['dates'], []]) {
+    await assert.rejects(deliver({ ...view, actions }), TypeError)
+  }
+  for (const bad of [{ selected: 3 }, { start: '2026-12-29' }, { counts: ['1,2'] }, { counts: ['', '1,2,3,4,5,6,100'] }]) {
+    await assert.rejects(deliver({ ...view, sections: [{ ...section, nodes: [term, { ...dates, ...bad }] }] }), TypeError)
+  }
+})
+
+test('catalog pages bind their offset and names can only target a new whole-course rule', () => {
+  const request = { op: 'catalog', week: 4, offset: 12 }
+  const data = { op: 'catalog', version: 'v1', offset: 12, total: 13, names: ['数据结构'] }
+  assert.deepEqual(scheduleWorkspace.reply(data, request), data)
+  assert.throws(() => scheduleWorkspace.reply({ ...data, offset: 11 }, request))
+  assert.throws(() => scheduleWorkspace.reply({ ...data, names: [] }, request))
+  const save = { op: 'save', version: 'v1', week: 4, rule: { kind: 'hideAll', weeks: [], targetName: '数据结构' } }
+  assert.deepEqual(scheduleWorkspace.request(save), save)
+  for (const rule of [{ id: 'a' }, { target: 'b' }, { kind: 'hide', weeks: [4] }]) {
+    assert.throws(() => scheduleWorkspace.request({ ...save, rule: { ...save.rule, ...rule } }))
+  }
+})
+
+test('exception times are complete, valid local clock intervals', () => {
+  const item = { id: 'lab', name: '实训', day: 1, first: 1, last: 1, room: '', teacher: '', startTime: '08:30', endTime: '09:15' }
+  const decode = course => scheduleSource.reply({ week: 1, start: '2026-12-28', weeks: 1, term: '模拟', courses: [course] })
+  assert.deepEqual(decode(item).courses[0], item)
+  for (const endTime of [undefined, '8:45', '08:10', '08:30', '24:00', '09:60']) {
+    assert.throws(() => decode({ ...item, endTime }))
+  }
 })

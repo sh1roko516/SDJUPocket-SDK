@@ -116,13 +116,28 @@ export const invoke = definePlugin({
 - 普通调用时，`ctx.call` 读取首个已选来源。`ctx.sources` 按用户指定的顺序返回只读标识列表。逐个传给 `ctx.callSource` 即可定向调用。每次运行重新获取标识，避免依赖上次的授权和排序。来源失效、撤权或校验失败时，应提示用户重新检查来源，不能把失败当作空课表。
 - 手写入口时，`input.kind` 为 `trial`，`input.capability` 为目标能力，`input.payload` 为空字符串。发送 `{"op":"sources","capability":"schedule.source@1"}` 后，成功信封的 `value` 是 JSON 数组字符串。数组中的不透明标识互不相同，各为 64 位小写十六进制字符串。定向调用在普通 `call` 消息中另加同级 `source` 字段，保持 `payload` 内容不变。宿主核对实际授权。
 
+## Dev 46 全屏页面与标题栏
+
+完整帧可用 `title` 声明 1 至 24 个码元的页面标题，`actions` 按顺序引用帧内已有的按钮或菜单 ID。最多两个按钮（文字各 6 个码元以内）或一个菜单（12 个码元以内）。宿主将引用的控件移到标题栏。补丁保留标题和绑定，重新校验绑定目标。第三方页面保留来源标识和退出入口。
+
+- `menu` 和 `choice` 使用同样的字段，`options` 可含 1 至 20 个不同选项，每项最多 48 个码元。`selected` 从 0 起，事件值为新的选项索引字符串。
+- `pager` 可提供 `hint` 副标题。与 `presentation: 'timetable'` 的 `grid` 组成全屏时间表，列标题用 `周一 / 3/1`，行标签用 `08:10-09:40`，单元格可指定不超过 16 个码元的 `badge`。翻页和点击事件沿用普通网格协议。
+- `calendar` 的 `start` 为第 1 周周一（`YYYY-MM-DD`），`selected` 为当前选中的周次（从 1 起）。`counts` 为 1 至 30 个字符串，每周一项。用 `"0,1,0,2,1,0,0"` 表示七天的计数（各 0 至 99），空字符串表示未读取。点击事件为周次字符串。
+- 把一个日历或一对时间表和翻页控件作为主体，其余信息可用独立的短文本提示。切换内部视图时用完整帧声明新标题及 `back: 1`，始终保留系统返回的退出路径。
+
 ## 周课表契约
+
+当实际上课时间与固定节次不一致时，`ScheduleCourse` 可同时给出 `startTime` 和 `endTime`。使用当地时间 `HH:mm`，开始需早于结束。服务去重时应区分实际时段，单次隐藏或编辑保留原时段为 `targetStartTime`、`targetEndTime`。
+
+首次查询省略新增的可选字段。支持多学期的提供者返回 `terms`（包含当前学期，1 至 20 个唯一名称），选择时原样传回 `term`。响应必须匹配显式请求的学期。可选的 `counts` 为完整学期的每日课次二维数组，每周一行，每行从周一开始有七个整数。`catalog` 可提供本学期去重后的原始课名（至多 100 门），不随显示规则变更。工作区 `catalog` 按 `offset` 读取，每页最多 12 个名称，回复包含 `version`、`names`、`offset` 和 `total`。新建整门课规则时可用 `targetName` 代替课次 `target`，服务须从该版本的原始目录核对名称。
+
+一个学期的学年、首周一、周数和节次定义由来源决定，切换来源后不要沿用旧来源的学期。
 
 [`@sdjupocket/sdk/schedule`](src/schedule.ts) 提供两个使用相同字段的 `Service<ScheduleRequest, ScheduleReply>`。课表服务从适配器读取 `scheduleSource`（`schedule.source@1`），通过 `scheduleService`（`schedule.service@1`）向页面提供整理后的课表。页面可独立选择服务。自行合并时先核对学期、起始日期和总周数，再处理重复课程、标识冲突和超限情况。
 
 | 数据 | 约束 |
 | --- | --- |
-| `ScheduleRequest` | 仅含 `week`，为 1 至 30 的整数 |
+| `ScheduleRequest` | `week` 为 1 至 30 的整数。Dev 46 起可选 `term`（来源公布的完整学期名）和 `refresh`（布尔值） |
 | `ScheduleReply` | 含 `term`、`start`、`weeks`、`week`、`courses`。学期名称 `term` 非空，最多 48 个码元。`start` 为第 1 周周一，格式为 `YYYY-MM-DD`。`weeks` 为 1 至 30 的整数。`week` 须与请求一致且不能超过 `weeks` |
 | `courses` | 0 至 20 个 `ScheduleCourse`，每个 `id` 在本次响应内唯一。无课时返回 `[]` |
 | `ScheduleCourse` 文字 | `id` 和 `name` 非空，分别最多 48 和 80 个码元。`teacher` 和 `room` 各最多 48 个码元，未知时填空字符串 |
