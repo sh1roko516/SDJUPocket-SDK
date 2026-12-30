@@ -12,7 +12,7 @@ class SchoolScheduleDocument(
     val index: ScheduleIndex,
 ) {
     init {
-        require(term.containsStart(index.semester.firstMonday))
+        require(index.calendar.containsStart(term, index.semester.firstMonday))
         SchedulePayload.checkSize(payload)
     }
 }

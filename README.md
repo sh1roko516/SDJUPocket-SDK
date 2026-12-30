@@ -5,7 +5,7 @@
 | 我要做什么 | 从这里开始 | 当前接口 |
 | --- | --- | --- |
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.6.0，声明式 API 1–5 |
-| 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.1.0 |
+| 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
 
 ## 制作第一张卡片
 
@@ -32,9 +32,11 @@ cd ../harbor
 ./gradlew check publish
 ```
 
-第一步会运行公告用例，比对[公开 ABI](adapter-api/api/adapter-api.api)，将 `com.sh1roko.sdjupocket:adapter-api:0.1.0` 发布到 SDK 本地 Maven 目录。生成器核对制品摘要，再把指定版本、Wrapper 和模板复制到新目录。生成后可将工程移至任意位置，独立测试课表、离线恢复和公开资讯。依赖已缓存时可加 `--offline`。
+第一步会运行公告与校历用例，比对[公开 ABI](adapter-api/api/adapter-api.api)，将 `com.sh1roko.sdjupocket:adapter-api:0.2.0` 发布到 SDK 本地 Maven 目录。生成器核对制品摘要，再把指定版本、Wrapper 和模板复制到新目录。生成后可将工程移至任意位置，独立测试课表、离线恢复和公开资讯。依赖已缓存时可加 `--offline`。
 
 最后一步把示例适配器写入新工程的 `build/repository/`，不会上传或发布到远端。实际学校实现由各校独立维护，当前仍随宿主编译。JAR 不能用作手机中的 `.sdplugin` 文件。
+
+学校适配器可以提供[校区时区、学期和每日时段](adapter-api/README.md#定义校区校历)。海港学院示例覆写三个学期与六个时段，并把同一份校历传给在线课表和离线恢复。沿用旧构造器的适配器仍使用原双学期、五时段配置。
 
 ## 构建与升级
 

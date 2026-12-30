@@ -1,6 +1,8 @@
 package example.harbor
 
 import com.sh1roko.sdjupocket.data.model.AcademicTerm
+import com.sh1roko.sdjupocket.data.model.SchoolCalendar
+import com.sh1roko.sdjupocket.data.model.TermStart
 import com.sh1roko.sdjupocket.data.model.ScheduleIndex
 import com.sh1roko.sdjupocket.data.model.SchedulePayload
 import com.sh1roko.sdjupocket.data.model.SchoolScheduleDocument
@@ -27,17 +29,27 @@ class HarborSchedule(
             "C" to ("12:40" to "13:25"),
             "D" to ("14:30" to "15:15"),
             "E" to ("17:40" to "18:25"),
+            "F" to ("19:00" to "19:45"),
+        )
+        val calendar = SchoolCalendar(
+            schoolName = "海港学院",
+            campus = "海港",
+            zone = zone,
+            slots = periods.values.toList(),
+            terms = listOf(TermStart(9, weeks = 16), TermStart(1, weeks = 12), TermStart(5, weeks = 12)),
+            weekends = setOf(5, 6),
         )
     }
 
     override suspend fun fetch(term: AcademicTerm): SchoolScheduleDocument {
+        if (!calendar.supports(term)) throw SchoolScheduleError("海港学院无此学期")
         val payload = read(term)
         return SchoolScheduleDocument(term, payload, decode(term, payload))
     }
 
     override fun acceptsBackup(term: AcademicTerm?, payload: String): Boolean {
         // The first field identifies the semester even if a legacy backup has no usable key.
-        val expected = term ?: AcademicTerm.parseKey(payload.take(12).substringBefore('|')) ?: return false
+        val expected = term ?: calendar.parseKey(payload.take(12).substringBefore('|')) ?: return false
         return try {
             decode(expected, payload)
             true
@@ -50,10 +62,10 @@ class HarborSchedule(
         SchedulePayload.checkSize(payload)
         val lines = payload.removeSuffix("\n").removeSuffix("\r").lineSequence().iterator()
         val header = lines.next().split('|', limit = 4)
-        require(header.size == 3 && AcademicTerm.parseKey(header[0]) == term)
+        require(header.size == 3 && calendar.parseKey(header[0]) == term)
         val semester = Semester(LocalDate.parse(header[1]), header[2].toInt())
-        require(term.containsStart(semester.firstMonday))
-        val index = ScheduleIndex.Builder(semester)
+        require(calendar.containsStart(term, semester.firstMonday))
+        val index = ScheduleIndex.Builder(semester, calendar)
         for ((i, line) in lines.withIndex()) {
             require(i < 2_000)
             val fields = line.split('|', limit = 5)

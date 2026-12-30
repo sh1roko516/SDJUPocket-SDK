@@ -10,7 +10,7 @@
 ./gradlew check publish
 ```
 
-首次构建需下载 Gradle、Kotlin 和 JUnit。依赖缓存后可追加 `--offline`。测试报告在 `build/reports/tests/test/index.html`。`publish` 只写本地 `build/repository`，生成 `example.harbor:harbor-adapter:0.1.0` 及源码。JAR 不能通过手机的插件管理安装。
+首次构建需下载 Gradle、Kotlin 和 JUnit。依赖缓存后可追加 `--offline`。测试报告在 `build/reports/tests/test/index.html`。`publish` 只写本地 `build/repository`，生成 `example.harbor:harbor-adapter:0.2.0` 及源码。JAR 不能通过手机的插件管理安装。
 
 ## 替换为本校数据
 
@@ -27,8 +27,8 @@ val headline = notices.list(NoticeCategory.School, null).items.single()
 val article = notices.article(headline)
 ```
 
-- [课表](src/main/kotlin/example/harbor/HarborSchedule.kt)首行是 `学期键|第一周周一|教学周数`，之后每行一个 `日期|时段代号|课程名|地点`。只返回首行表示确认本学期无课。时段 A 至 E 在学校侧转换为实际起止时间。校区按 `Asia/Tokyo` 计算日期。缓存和备份校验只调用本地解析器。
+- [课表](src/main/kotlin/example/harbor/HarborSchedule.kt)首行是 `学期键|第一周周一|教学周数`，之后每行一个 `日期|时段代号|课程名|地点`。只返回首行表示确认本学期无课。时段 A 至 F 在学校侧转换为实际起止时间。校区按 `Asia/Tokyo` 计算日期。缓存和备份校验只调用本地解析器。
 - [公开资讯](src/main/kotlin/example/harbor/HarborNotices.kt)只开放「海港公告」，每行一个 `数字编号|日期|标题|纯文本正文`。`EMPTY` 表示已确认无公告。读取正文使用本校已知数据源，并转义正文。不要直接打开外部传入的地址。
-- API 0.1.0 的 `ScheduleIndex` 仍按宿主五个时段计算格子，`AcademicTerm` 仍使用两学期模型。示例验证原始时间和适配器本地日期，不能更改宿主全局时区、学期边界或课表行数。
+- `HarborSchedule.calendar` 使用 API 0.2.0 按校区定义 9 月、次年 1 月与次年 5 月开学的三个学期，每天六个时段，周五、周六为休息日。`2026-2027-3|2027-05-03|12\n2027-05-03|F|航海实训|海港` 表示第三学期第一周周一第六时段的课。宿主与适配器应使用同一份校历。
 
 请先替换包名、`settings.gradle.kts` 中的项目名和 `build.gradle.kts` 中的发行坐标，再按学校协议替换读取与解析逻辑，并用虚构数据补充回归测试。保留 `gradle.properties` 和 `vendor/sdk` 的对应关系。宿主提供 `adapter-api`，适配器以 `compileOnly` 引用。任何新增能力均需宿主显式注册并授权。
