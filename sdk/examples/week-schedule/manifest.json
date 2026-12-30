@@ -1,0 +1,17 @@
+{
+  "id": "community.week",
+  "name": "本周课表",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 6, "max": 6},
+  "requires": {"schedule.week": ">=1.0.0 <2.0.0"},
+  "permissions": ["schedule.week.read"],
+  "network": [],
+  "cards": [
+    {"id": "week", "title": "本周课表", "view": "views/week.json"}
+  ],
+  "pages": [
+    {"id": "current", "title": "本周课表", "cards": ["week"]}
+  ]
+}

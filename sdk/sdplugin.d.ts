@@ -9,14 +9,14 @@ export type Manifest = {
   "kind": "declarative";
   "api": Api;
   "requires": Requirements;
-  "permissions": Array<"academic.exams.read" | "schedule.next.read" | "study.assignments.read">;
+  "permissions": Array<"academic.exams.read" | "schedule.next.read" | "study.assignments.read" | "schedule.week.read">;
   "network": [];
   "resources"?: Array<ResourcePath>;
   "cards": Array<Card>;
   "pages"?: Array<Page>;
 };
 
-/** 宿主 API 闭区间，须覆盖 1、2、3、4 或 5。下限不能超过上限 */
+/** 宿主 API 闭区间，须覆盖 1 至 6 中至少一个版本。下限不能超过上限 */
 export type Api = {
   "min": number;
   "max": number;
@@ -27,6 +27,7 @@ export type Requirements = {
   "academic.exams"?: string;
   "schedule.next"?: string;
   "study.assignments"?: string;
+  "schedule.week"?: string;
 };
 
 /** 单张卡片 */
@@ -41,7 +42,7 @@ export type Card = {
 export type ResourcePath = string;
 
 /** 递归组件树，无跨视图引用。静态文案在 text 和 resource 中二选一，用户备注仅由 settingText 渲染 */
-export type View = Container | Label | Progress | NextExam | NextCourse | Button | OpenPage | IfSetting | SettingText | NextAssignment;
+export type View = Container | Label | Progress | NextExam | NextCourse | Button | OpenPage | IfSetting | SettingText | NextAssignment | ScheduleWeek;
 
 /** 分组或列表 */
 export type Container = {
@@ -96,17 +97,19 @@ export type Button = {
   "resource": ResourcePath;
 };
 
-/** 离线模拟器的单帧消息，仅使用合成数据。考试、课程和作业结果相互独立 */
+/** 离线模拟器的单帧消息，仅使用合成数据。考试、下一节课、作业和整周课表结果相互独立 */
 export type Preview = {
-  "fixture": "exams-empty" | "exams-next" | "offline" | "revoked" | "cross-term" | "long-title" | "source-unavailable" | "courses-next" | "courses-tomorrow" | "courses-empty" | "assignments-next" | "assignments-estimated" | "assignments-empty" | "assignments-logged-out" | "assignments-boundary" | "assignments-stale";
+  "fixture": "exams-empty" | "exams-next" | "offline" | "revoked" | "cross-term" | "long-title" | "source-unavailable" | "courses-next" | "courses-tomorrow" | "courses-empty" | "assignments-next" | "assignments-estimated" | "assignments-empty" | "assignments-logged-out" | "assignments-boundary" | "assignments-stale" | "week-current" | "week-empty" | "week-partial" | "week-overflow";
   "at": string;
   "authorization": "granted" | "denied" | "none";
-  "result": "ok" | "empty" | "denied" | "offline" | "unavailable" | "logged-out" | "stale";
+  "result": "ok" | "empty" | "denied" | "offline" | "unavailable" | "logged-out" | "stale" | "partial";
   "exam"?: string;
   "courseResult"?: "ok" | "empty" | "denied";
   "course"?: string;
   "assignmentResult"?: "ok" | "empty" | "denied" | "offline" | "unavailable" | "logged-out" | "stale";
   "assignment"?: PreviewAssignment;
+  "weekResult"?: "ok" | "empty" | "denied" | "unavailable" | "partial";
+  "week"?: Array<PreviewDay>;
 };
 
 /** 在更多中提供的独立页面，用户可选择添加为工作区快捷动作 */
@@ -192,4 +195,25 @@ export type PreviewAssignment = {
   "remaining": string;
   "urgent": boolean;
   "count": number;
+};
+
+/** API 6 起，需单独声明 schedule.week.read。展示校区当前自然周合并后的本地课表。只能显示日期、星期、起止时间、课程名和地点，不接受指定周次或其他参数。每张卡片最多一个，含隐藏分支 */
+export type ScheduleWeek = {
+  "type": "scheduleWeek";
+};
+
+/** 本地课表的单日展示 */
+export type PreviewDay = {
+  "date": string;
+  "known": boolean;
+  "omitted": number;
+  "items": Array<PreviewLesson>;
+};
+
+/** 整周课表中的单次课程 */
+export type PreviewLesson = {
+  "name": string;
+  "place": string;
+  "start": string;
+  "end": string;
 };

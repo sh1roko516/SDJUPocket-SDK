@@ -19,16 +19,16 @@ def project(**changes):
 
 class Api2CourseTest(unittest.TestCase):
     def test_schema_and_cli_agree_on_supported_capabilities(self):
-        self.assertEqual(5, PROTOCOL["api"])
+        self.assertEqual(6, PROTOCOL["api"])
         self.assertEqual(PROTOCOL["api"], DEFS["Api"]["properties"]["min"]["maximum"])
-        self.assertEqual({"academic.exams", "schedule.next", "study.assignments"}, CAPABILITIES.keys())
+        self.assertEqual({"academic.exams", "schedule.next", "study.assignments", "schedule.week"}, CAPABILITIES.keys())
         self.assertEqual(CAPABILITIES.keys(), DEFS["Requirements"]["properties"].keys())
         grants = DEFS["Manifest"]["properties"]["permissions"]
         self.assertEqual(len(CAPABILITIES), grants["maxItems"])
         self.assertEqual({c["permission"] for c in CAPABILITIES.values()}, set(grants["items"]["enum"]))
 
     def test_api_range_and_capability_version_are_independent(self):
-        for low, high in ((1, 1), (1, 2), (1, 999), (2, 1), (6, 6)):
+        for low, high in ((1, 1), (1, 2), (1, 999), (2, 1), (7, 7)):
             with self.subTest(low=low, high=high), self.assertRaises(Invalid) as rejected:
                 project(api={"min": low, "max": high})
             self.assertEqual("INCOMPATIBLE", rejected.exception.code)
@@ -67,7 +67,7 @@ class Api2CourseTest(unittest.TestCase):
 
     def test_replay_has_no_exam_or_stale_course(self):
         with patch("socket.socket", side_effect=AssertionError("network")):
-            html, frames = preview(project(), FIXTURES, clock(DEFAULT_TIME))
+            html, frames = preview(project(), FIXTURES[:16], clock(DEFAULT_TIME))
         states = {state["fixture"]: state for state in frames}
         self.assertTrue(all("exam" not in state for state in frames))
         self.assertNotIn("<button", html.decode())

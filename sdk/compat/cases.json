@@ -36,7 +36,7 @@
     "name": "wrong-api",
     "valid": false,
     "files": {
-      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
       "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
     }
   },
@@ -791,6 +791,78 @@
     "files": {
       "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":5},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\",\"schedule.next\":\">=1.0.0 <2.0.0\",\"study.assignments\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"study.assignments.read\",\"schedule.next.read\",\"academic.exams.read\",\"study.all.read\"],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
       "views/main.json": "{\"type\":\"list\",\"children\":[{\"type\":\"nextAssignment\"},{\"type\":\"nextExam\"},{\"type\":\"nextCourse\"}]}"
+    }
+  },
+  {
+    "name": "week-only",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"scheduleWeek\"}"
+    }
+  },
+  {
+    "name": "week-old-api",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":5,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"scheduleWeek\"}"
+    }
+  },
+  {
+    "name": "week-no-grant",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"scheduleWeek\"}"
+    }
+  },
+  {
+    "name": "week-next-only",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.next\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.next.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"scheduleWeek\"}"
+    }
+  },
+  {
+    "name": "week-unsupported-version",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=2.0.0 <3.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"scheduleWeek\"}"
+    }
+  },
+  {
+    "name": "week-extra-field",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"scheduleWeek\",\"week\":1}"
+    }
+  },
+  {
+    "name": "week-unused",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"nextCourse\"}"
+    }
+  },
+  {
+    "name": "week-all-four",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\",\"schedule.next\":\">=1.0.0 <2.0.0\",\"study.assignments\":\">=1.0.0 <2.0.0\",\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\",\"schedule.next.read\",\"study.assignments.read\",\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"list\",\"children\":[{\"type\":\"scheduleWeek\"},{\"type\":\"nextCourse\"},{\"type\":\"nextExam\"},{\"type\":\"nextAssignment\"}]}"
+    }
+  },
+  {
+    "name": "week-duplicate",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
+      "views/week.json": "{\"type\":\"list\",\"children\":[{\"type\":\"scheduleWeek\"},{\"type\":\"scheduleWeek\"}]}"
     }
   }
 ]
