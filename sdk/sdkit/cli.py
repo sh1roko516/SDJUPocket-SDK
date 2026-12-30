@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 from .archive import archive_files, bundle, project_files, read_file
 from .contract import CAPABILITIES, DEFS, LIMITS, MANIFEST, PROTOCOL, ROOT, Invalid, document, unpack
 from .generate import generate
+from .preflight import preflight
 from .preview import DEFAULT_TIME, FIXTURES, clock, preview
 
 TEMPLATES = ("declarative", "hello-world", "exam-countdown", "gpa-summary", "next-course",
@@ -32,6 +33,13 @@ def parser():
     check.add_argument("path", type=Path)
     inspect = commands.add_parser("inspect", help="校验插件包并输出来源、能力、权限和原始包摘要")
     inspect.add_argument("path", type=Path)
+    release = commands.add_parser("preflight", help="离线核对索引、签名、逐包清单、升级历史和 API 兼容性")
+    release.add_argument("path", type=Path, help="新索引，与待发布的 .sdplugin 包放在同一目录")
+    release.add_argument("--host-api", type=int, choices=range(1, PROTOCOL["api"] + 1),
+                         default=PROTOCOL["api"], help="目标宿主支持的最高 API，默认当前 SDK 上限")
+    release.add_argument("--previous", type=Path, help="同一来源上一份已确认的索引，可过期")
+    release.add_argument("--fingerprint", help="指定当前签名公钥的完整 SHA-256 小写指纹")
+    release.add_argument("--json", action="store_true", help="输出 JSON 报告（默认）")
     for name, description in [("dev", "输出离线 HTML 预览"), ("build", "生成可复现的未签名包")]:
         command = commands.add_parser(name, help=description)
         command.add_argument("path", type=Path)
@@ -99,6 +107,8 @@ def execute(options):
         generate(options.check)
         return {"generated": ["API.md", "sdplugin.d.ts"], "checkOnly": options.check}
     path = options.path
+    if options.command == "preflight":
+        return preflight(path, options.host_api, options.previous, options.fingerprint)
     if options.command == "create":
         return create_project(path, options.template)
     if options.command == "inspect" or (options.command == "check" and not path.is_dir()):
@@ -145,7 +155,11 @@ def main():
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     options = parser().parse_args()
     try:
-        print(json.dumps(execute(options), ensure_ascii=False))
+        result = execute(options)
+        print(json.dumps(result, ensure_ascii=False))
+        if options.command == "preflight" and not result["compatible"]:
+            print("活动条目需要更高版本的宿主 API，请检查报告中的 compatible 字段。", file=sys.stderr)
+            return 1
         return 0
     except Invalid as error:
         print(error, file=sys.stderr)
