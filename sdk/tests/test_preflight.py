@@ -61,6 +61,13 @@ class PreflightTest(unittest.TestCase):
         self.assertFalse(report["compatible"])
         self.assertEqual([e["installable"] for e in report["entries"]], [True, False])
 
+    def test_exam_summary_needs_api_seven_but_old_cards_remain_installable(self):
+        self.catalog["entries"].append(self.example("exam-summary"))
+        old = self.run_check()
+        self.assertFalse(old["compatible"])
+        self.assertEqual([True, False], [entry["installable"] for entry in old["entries"]])
+        self.assertTrue(preflight(self.index, 7)["compatible"])
+
     def test_manifest_and_index_must_agree(self):
         for field, value in [("id", "other.id"), ("name", "另一个"), ("version", "0.2.0"), ("permissions", []),
                              ("size", 1), ("apiMax", 3), ("sha256", "a"*64), ("file", "../exam-countdown.sdplugin")]:

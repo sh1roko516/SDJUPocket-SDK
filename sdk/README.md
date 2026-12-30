@@ -1,8 +1,8 @@
 # 口袋电机离线插件 SDK
 
-组件 SDK 0.8.0 支持声明式插件 API 1 至 6。开发组件只需要 Python 3.10 或更新版本的标准库，无需安装 Android 工具、登录学校、连接手机或提供签名材料。打包和预览只处理本地目录、合成样例和 `.sdplugin` 文件。[发布前预检](catalog/README.md#发布前预检)可核对一整份目录，检查签名目录还需要 JDK 17 或更新版本。SDK 版本、宿主应用版本、插件版本和 API 级别分别演进。
+组件 SDK 0.9.0 支持声明式插件 API 1 至 7。开发组件只需要 Python 3.10 或更新版本的标准库，无需安装 Android 工具、登录学校、连接手机或提供签名材料。打包和预览只处理本地目录、合成样例和 `.sdplugin` 文件。[发布前预检](catalog/README.md#发布前预检)可核对一整份目录，检查签名目录还需要 JDK 17 或更新版本。SDK 版本、宿主应用版本、插件版本和 API 级别分别演进。
 
-[兼容政策](COMPATIBILITY.md) 列出已支持的能力与迁移窗口。可以独立复验 [API 1 历史样例](compat/api1/README.md)、[API 2 课程卡边界](compat/api2/README.md)、[API 3 页面用例](tests/test_api3_pages.py)、[API 4 设置用例](tests/test_api4_settings.py)、[API 5 作业时间边界](compat/api5/next-assignment.json) 和 [API 6 周课表边界](compat/api6/schedule-week.json)。
+[兼容政策](COMPATIBILITY.md) 列出已支持的能力与迁移窗口。可以独立复验 [API 1 历史样例](compat/api1/README.md)、[API 2 课程卡边界](compat/api2/README.md)、[API 3 页面用例](tests/test_api3_pages.py)、[API 4 设置用例](tests/test_api4_settings.py)、[API 5 作业时间边界](compat/api5/next-assignment.json)、[API 6 周课表边界](compat/api6/schedule-week.json) 和 [API 7 考试摘要](tests/test_api7_exam_summary.py)。
 
 ## 单独使用 SDK
 
@@ -161,6 +161,28 @@ python sdk/sdplugin inspect ./dist/week.sdplugin
 
 使用时把 `api.min` 设为 6，在 `requires` 加入 `"schedule.week": ">=1.0.0 <2.0.0"`，在 `permissions` 加入 `"schedule.week.read"`。视图节点为 `{"type":"scheduleWeek"}`，不接受其他字段。每张卡片最多一个，隐藏分支一并计入。若概览及所有页面都隐藏该节点，模拟器不会生成本周数据。`schedule.next.read` 只用于下一节课，两项权限互不替代。
 
+## 编排完整的考试卡片
+
+[考试摘要](examples/exam-summary) 提供一张可选作概览考试卡呈现方式的卡片。最小 API 为 7。可在仓库根目录执行以下命令，打开 `dist/exam-card.preview.html` 对照各帧。
+
+```sh
+python sdk/sdplugin create ./exam-card --template exam-summary
+python sdk/sdplugin check ./exam-card
+python sdk/sdplugin dev ./exam-card --replay exam-summary-loading,exams-next,exam-summary-three,exam-summary-compact,exam-summary-hidden,exam-summary-pending,exam-summary-refreshing,offline,source-unavailable,exams-empty,revoked
+python sdk/sdplugin build ./exam-card
+```
+
+声明 `"academic.exams.summary": ">=1.0.0 <2.0.0"` 并申请 `academic.exams.summary.read`。它和 `nextExam` 的 `academic.exams.read` 分开授权。插件不会收到教务原始数据。每张考试摘要卡片只能有一个根节点，支持页面复用，不能嵌入其他节点，也不能声明自己的 `settings`。默认布局如下。
+
+```json
+{
+  "type": "examSummary",
+  "details": [["place", "seat"], ["type", "count"]]
+}
+```
+
+科目和时间固定在前。`details` 接受 1 至 4 行，每行非空，四个字段各出现一次。若希望先显示考试类型，可改为 `[["type"], ["place", "seat"], ["count"]]`。用户在宿主选择显示一场或最近三场，以及是否显示地点、座位号和类型。关闭或未公布的座位号不占位置。地点或时间未公布时显示对应提示。总场次只在最后一项显示，包含未展示的场次。紧凑卡片中同一行的多个字段换行显示。点击卡片由宿主打开考试安排，插件不能传入跳转目标。
+
 ## 示例列表
 
 只想先看手机上的效果，可以打开「更多 → 个性化 → 扩展管理 → 本地安装 → 从示例开始」。提供此入口的宿主随应用附带 `quick-note`、`next-course`、`assignment-focus` 和 `week-schedule`。预览使用合成内容，安装后仍需手动启用。下一节课、本周课表与作业分别授权，随身便签无需授权。启用后点「添加到概览 → 添加 → 查看」，就能在实际布局上测试卡片。
@@ -177,11 +199,12 @@ python sdk/sdplugin inspect ./dist/week.sdplugin
 | `sdplugin create agenda --template campus-agenda` | 课程和考试分别授权。启用后在「更多」打开学习日程 |
 | `sdplugin create note --template quick-note` | [随身便签](examples/quick-note) 只显示本地可编辑的文本，无需授权。适合练习卡片设置 |
 | `sdplugin create focus --template study-focus` | 课程、考试和提醒可以在概览和「今日学习」分别设置 |
+| `sdplugin create exams --template exam-summary` | 声明考试摘要读取，使用 `--fixture exam-summary-three` 查看三场考试的布局 |
 | `sdplugin create week --template week-schedule` | 只声明本周课表读取，使用 `--fixture week-partial` 预览部分缓存 |
 | `sdplugin create homework --template assignment-focus` | 仅声明待交作业读取，使用 `--fixture assignments-next` 预览 |
 | `sdplugin create gpa --template gpa-summary` | 无权限，静态展示合成 GPA 3.70，计入两门课、共五学分 |
 
-GPA 示例只演示已投影成绩的展示。API 1 至 6 均不能读取真实成绩。在仓库根目录执行 `python sdk/examples/gpa_fixture.py` 可复算示例视图。它用合成的有效绩点乘学分再除以总学分，四舍五入保留两位。三学分对应 3.9，两学分对应 3.4。跳过缺失或非正学分、无绩点和不可计入的行。样例假设上游已经完成学期内去重和绩点换算，没有自建学校换算表。Python 文件留在示例包外，手机只展示静态结果。
+GPA 示例只演示已投影成绩的展示。API 1 至 7 均不能读取真实成绩。在仓库根目录执行 `python sdk/examples/gpa_fixture.py` 可复算示例视图。它用合成的有效绩点乘学分再除以总学分，四舍五入保留两位。三学分对应 3.9，两学分对应 3.4。跳过缺失或非正学分、无绩点和不可计入的行。样例假设上游已经完成学期内去重和绩点换算，没有自建学校换算表。Python 文件留在示例包外，手机只展示静态结果。
 
 ### 手动导入
 
@@ -192,11 +215,12 @@ GPA 示例只演示已投影成绩的展示。API 1 至 6 均不能读取真实�
 5. 启用学习便签。在「工作区 → 卡片」添加学习速览，点齿轮复制一份后保存。只在第一张卡上点「设置」关闭考试，修改备注，检查第二张卡仍保持默认。打开「更多 → 今日学习」，单独设置考试优先。重启后核对三个位置，分别尝试取消、恢复默认和更换方案。备注会直接显示在界面上，请勿填写敏感信息。
 6. 安装作业便签，分别检查未授权、已授权但未登录学习通、登录后有待交作业的状态。把「待交作业」添加到概览，在「更多 → 作业提醒」单独关闭「显示待交作业」，保留提交提示。确认概览不受影响。
 7. 安装「本周课表」，为当前账号单独授予本周课表读取权限并启用。对照课表页检查本周课程、地点和自定义规则。切换学校后检查是否还有原学校的课程。换账号后须独立核对该账号的授权。
-8. 撤销任一所需权限后检查插件是否停用、受保护卡片、页面和快捷动作是否消失。升级时保持 ID 和来源不变并提高版本号，重新核对权限。可在详情页回滚到上一可用版本或移除插件。SDK 不操作手机，也不能判断某个账号的实际授权。
+8. 安装考试摘要并单独授权。对照内置考试卡检查一场与三场、地点、座位和类型开关。点击卡片打开考试安排，再返回概览。更换展示组件或撤销授权后核对内置回退。
+9. 撤销任一所需权限后检查插件是否停用、受保护卡片、页面和快捷动作是否消失。升级时保持 ID 和来源不变并提高版本号，重新核对权限。可在详情页回滚到上一可用版本或移除插件。SDK 不操作手机，也不能判断某个账号的实际授权。
 
 ## 模拟时钟和重放
 
-默认合成时刻为 `2027-01-04T08:00:00+08:00`。用 `--at` 指定带 UTC 偏移的 ISO 8601 时间，支持 `Z`，秒的小数部分最多 6 位。模拟器按固定 UTC+08:00 显示现代上海时间。距离考试按实际时差向上取整到分钟，满一天再向上取整到小时，已到开考时间按无待考处理。可用 `--fixture` 查看单个场景，或用 `--replay` 按顺序重放至多 16 个场景。时钟在同一次重放中固定。
+默认合成时刻为 `2027-01-04T08:00:00+08:00`。用 `--at` 指定带 UTC 偏移的 ISO 8601 时间，支持 `Z`，秒的小数部分最多 6 位。模拟器按固定 UTC+08:00 显示现代上海时间。考试倒计时 `nextExam` 按实际时差向上取整到分钟，满一天再向上取整到小时，已到开考时间按无待考处理。考试摘要 `examSummary` 继续展示进行中的场次，到结束时间后移除。可用 `--fixture` 查看单个场景，或用 `--replay` 按顺序重放至多 16 个场景。时钟在同一次重放中固定。
 
 | 场景 | 合成输入 |
 | --- | --- |
@@ -215,13 +239,19 @@ GPA 示例只演示已投影成绩的展示。API 1 至 6 均不能读取真实�
 | `week-empty` | 有完整缓存，整周无课 |
 | `week-partial` | 周四缺少缓存，其他日期可用 |
 | `week-overflow` | 周一有 18 节，显示前 16 节及省略数量 |
-| `offline` | 设备离线，考试和作业均无缓存，仍可展示本地课程 |
+| `exam-summary-three` | 4 场待参加，展示前 3 场，含已公布座位和地点待公布的情况 |
+| `exam-summary-compact` | 相同数据，以紧凑卡片分行显示 |
+| `exam-summary-hidden` | 关闭地点、座位和类型，仅显示名称、时间和末场总数 |
+| `exam-summary-pending` | 时间和地点均待公布 |
+| `exam-summary-loading` | 正在读取教务数据，无缓存 |
+| `exam-summary-refreshing` | 缓存可见，正在更新 |
+| `offline` | 设备离线，倒计时和作业无缓存，考试摘要仍显示缓存及更新失败提示，可展示本地课程 |
 | `revoked` | 撤销授权，停用插件并隐藏卡片及页面 |
 | `cross-term` | 下一学期 2027 年 3 月 1 日 13:00 的考试 |
 | `long-title` | 合成考试、课程和作业使用超长名称 |
 | `source-unavailable` | 数据来源不可用，无考试缓存、离线课表或作业数据 |
 
-单项场景中，其他数据沿用 `exams-next`、`courses-next`、`assignments-next` 和 `week-current` 的合成输入。`--at` 只移动时钟。混合卡的 `frames` 中，`result` 依考试、下一节课、作业、本周课表顺序取首个可见数据源的结果。下一节课、作业、本周课表还分别提供 `courseResult`、`assignmentResult`、`weekResult`。有内容时才出现 `exam`、`course` 和 `assignment`。至少一天有缓存时提供 `week` 的七日结果。可确认无课时为 `empty`，只覆盖部分日期时为 `partial`。作业结果为 `stale` 时附「上次结果，更新失败」。即使旧作业均已截止，仍保留失败提示并省略 `assignment`。撤权场景隐藏整个需授权插件。零权限卡忽略数据和撤权场景。
+单项场景中，其他数据沿用 `exams-next`、`courses-next`、`assignments-next` 和 `week-current` 的合成输入。`--at` 只移动时钟。混合卡的 `frames` 中，`result` 依考试倒计时、下一节课、作业、本周课表、考试摘要顺序取首个可见数据源的结果。下一节课、作业、本周课表还分别提供 `courseResult`、`assignmentResult`、`weekResult`。有内容时才出现 `exam`、`course` 和 `assignment`。至少一天有缓存时提供 `week` 的七日结果。可确认无课时为 `empty`，只覆盖部分日期时为 `partial`。作业结果为 `stale` 时附「上次结果，更新失败」。即使旧作业均已截止，仍保留失败提示并省略 `assignment`。考试摘要的合成帧另有 `examSummaryResult`。有可用结果时提供 `examSummary`，其中 `count` 为总数，`items` 为显示项，未开启的字段不会传入预览。撤权场景隐藏整个需授权插件。零权限卡忽略数据和撤权场景。
 
 模拟器不运行 Android UI，也不执行按钮动作、导航、账号切换或真实缓存策略。HTML 字体、截断、颜色和无障碍效果可能与真机不同。真机只向受控组件提供宿主格式化的名称（最多 80 个 UTF-16 码元）、开始或截止时间、剩余时间、待交数量或状态文案。本周课表还展示上课地点和结束时间。座位、账号、凭据和原始记录均不传给插件。
 

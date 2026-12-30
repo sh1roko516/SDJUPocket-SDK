@@ -9,14 +9,14 @@ export type Manifest = {
   "kind": "declarative";
   "api": Api;
   "requires": Requirements;
-  "permissions": Array<"academic.exams.read" | "schedule.next.read" | "study.assignments.read" | "schedule.week.read">;
+  "permissions": Array<"academic.exams.read" | "schedule.next.read" | "study.assignments.read" | "schedule.week.read" | "academic.exams.summary.read">;
   "network": [];
   "resources"?: Array<ResourcePath>;
   "cards": Array<Card>;
   "pages"?: Array<Page>;
 };
 
-/** 宿主 API 闭区间，须覆盖 1 至 6 中至少一个版本。下限不能超过上限 */
+/** 宿主 API 闭区间，须覆盖 1 至 7 中至少一个版本。下限不能超过上限 */
 export type Api = {
   "min": number;
   "max": number;
@@ -28,6 +28,7 @@ export type Requirements = {
   "schedule.next"?: string;
   "study.assignments"?: string;
   "schedule.week"?: string;
+  "academic.exams.summary"?: string;
 };
 
 /** 单张卡片 */
@@ -42,7 +43,7 @@ export type Card = {
 export type ResourcePath = string;
 
 /** 递归组件树，无跨视图引用。静态文案在 text 和 resource 中二选一，用户备注仅由 settingText 渲染 */
-export type View = Container | Label | Progress | NextExam | NextCourse | Button | OpenPage | IfSetting | SettingText | NextAssignment | ScheduleWeek;
+export type View = Container | Label | Progress | NextExam | NextCourse | Button | OpenPage | IfSetting | SettingText | NextAssignment | ScheduleWeek | ExamSummary;
 
 /** 分组或列表 */
 export type Container = {
@@ -97,12 +98,12 @@ export type Button = {
   "resource": ResourcePath;
 };
 
-/** 离线模拟器的单帧消息，仅使用合成数据。考试、下一节课、作业和整周课表结果相互独立 */
+/** 离线模拟器的单帧消息，仅使用合成数据。各读取能力的结果相互独立 */
 export type Preview = {
-  "fixture": "exams-empty" | "exams-next" | "offline" | "revoked" | "cross-term" | "long-title" | "source-unavailable" | "courses-next" | "courses-tomorrow" | "courses-empty" | "assignments-next" | "assignments-estimated" | "assignments-empty" | "assignments-logged-out" | "assignments-boundary" | "assignments-stale" | "week-current" | "week-empty" | "week-partial" | "week-overflow";
+  "fixture": "exams-empty" | "exams-next" | "offline" | "revoked" | "cross-term" | "long-title" | "source-unavailable" | "courses-next" | "courses-tomorrow" | "courses-empty" | "assignments-next" | "assignments-estimated" | "assignments-empty" | "assignments-logged-out" | "assignments-boundary" | "assignments-stale" | "week-current" | "week-empty" | "week-partial" | "week-overflow" | "exam-summary-three" | "exam-summary-compact" | "exam-summary-hidden" | "exam-summary-pending" | "exam-summary-loading" | "exam-summary-refreshing";
   "at": string;
   "authorization": "granted" | "denied" | "none";
-  "result": "ok" | "empty" | "denied" | "offline" | "unavailable" | "logged-out" | "stale" | "partial";
+  "result": "ok" | "empty" | "denied" | "offline" | "unavailable" | "logged-out" | "stale" | "partial" | "loading" | "refreshing";
   "exam"?: string;
   "courseResult"?: "ok" | "empty" | "denied";
   "course"?: string;
@@ -110,6 +111,8 @@ export type Preview = {
   "assignment"?: PreviewAssignment;
   "weekResult"?: "ok" | "empty" | "denied" | "unavailable" | "partial";
   "week"?: Array<PreviewDay>;
+  "examSummaryResult"?: "ok" | "empty" | "denied" | "unavailable" | "stale" | "loading" | "refreshing";
+  "examSummary"?: PreviewExamSummary;
 };
 
 /** 在更多中提供的独立页面，用户可选择添加为工作区快捷动作 */
@@ -216,4 +219,25 @@ export type PreviewLesson = {
   "place": string;
   "start": string;
   "end": string;
+};
+
+/** API 7 起，需 academic.exams.summary.read。只能作为卡片根节点，允许页面引用。卡片不接受自定义 settings。科目名称和时间固定，地点、类型、座位号及显示场数遵循宿主设置。仅最后一个可见场次显示待参加总数。点击整张卡片由宿主打开考试安排 */
+export type ExamSummary = {
+  "type": "examSummary";
+  "details": Array<Array<"place" | "seat" | "type" | "count">>;
+};
+
+/** 仅供离线模拟器预览。Android 在宿主内渲染，不向插件传递数据 */
+export type PreviewExamSummary = {
+  "count": number;
+  "items": Array<PreviewExam>;
+};
+
+/** 合成的考试显示内容 */
+export type PreviewExam = {
+  "title": string;
+  "time": string;
+  "place"?: string;
+  "seat"?: string;
+  "type"?: string;
 };

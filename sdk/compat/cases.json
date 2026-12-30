@@ -36,7 +36,7 @@
     "name": "wrong-api",
     "valid": false,
     "files": {
-      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
+      "manifest.json": "{\"id\":\"community.demo\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":8,\"max\":8},\"requires\":{},\"permissions\":[],\"network\":[],\"cards\":[{\"id\":\"sample\",\"view\":\"views/main.json\"}]}",
       "views/main.json": "{\"type\":\"text\",\"text\":\"Hi\"}"
     }
   },
@@ -863,6 +863,102 @@
     "files": {
       "manifest.json": "{\"id\":\"community.week\",\"name\":\"本周课表\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":6},\"requires\":{\"schedule.week\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"schedule.week.read\"],\"network\":[],\"cards\":[{\"id\":\"week\",\"title\":\"本周课表\",\"view\":\"views/week.json\"}],\"pages\":[{\"id\":\"current\",\"title\":\"本周课表\",\"cards\":[\"week\"]}]}",
       "views/week.json": "{\"type\":\"list\",\"children\":[{\"type\":\"scheduleWeek\"},{\"type\":\"scheduleWeek\"}]}"
+    }
+  },
+  {
+    "name": "exam-summary-only",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-page",
+    "valid": true,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}],\"pages\":[{\"id\":\"focus\",\"title\":\"考试\",\"cards\":[\"summary\"]}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"type\"],[\"seat\"],[\"count\",\"place\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-old-api",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":6,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-old-grant",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-new-grant-next-exam",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"nextExam\"}"
+    }
+  },
+  {
+    "name": "exam-summary-nested",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"group\",\"children\":[{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]]}]}"
+    }
+  },
+  {
+    "name": "exam-summary-missing",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"type\",\"count\",\"place\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-duplicate",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"seat\",\"type\",\"count\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-empty-line",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[],[\"place\",\"seat\"],[\"type\",\"count\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-unknown",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\",\"grade\"]]}"
+    }
+  },
+  {
+    "name": "exam-summary-parameter",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\"}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]],\"limit\":3}"
+    }
+  },
+  {
+    "name": "exam-summary-settings",
+    "valid": false,
+    "files": {
+      "manifest.json": "{\"id\":\"community.examsummary\",\"name\":\"考试摘要\",\"source\":\"community.examples\",\"version\":\"0.1.0\",\"kind\":\"declarative\",\"api\":{\"min\":7,\"max\":7},\"requires\":{\"academic.exams.summary\":\">=1.0.0 <2.0.0\"},\"permissions\":[\"academic.exams.summary.read\"],\"network\":[],\"cards\":[{\"id\":\"summary\",\"title\":\"考试安排\",\"view\":\"views/summary.json\",\"settings\":{\"version\":1,\"fields\":[{\"type\":\"toggle\",\"id\":\"show\",\"label\":\"显示\",\"default\":\"on\"}]}}]}",
+      "views/summary.json": "{\"type\":\"examSummary\",\"details\":[[\"place\",\"seat\"],[\"type\",\"count\"]]}"
     }
   }
 ]

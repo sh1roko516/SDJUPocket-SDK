@@ -10,7 +10,7 @@
 python sdplugin build examples/exam-countdown --out-dir dist
 python sdplugin inspect dist/exam-countdown.sdplugin
 java catalog/SignCatalog.java catalog/example.properties dist dist/index.json --unsigned
-python sdplugin preflight dist/index.json --host-api 6
+python sdplugin preflight dist/index.json --host-api 7
 ```
 
 `--unsigned` 输出 UTF-8 JSON，沿用同一份元数据和逐包 SHA-256 摘要检查。省略签名信封、公钥、退役密钥和条目签名。配置中的 `retiredKeys=` 需保持为空。无签名时摘要只能用来核对包与索引的一致性，无法证明作者身份。
@@ -25,13 +25,13 @@ python sdplugin preflight dist/index.json --host-api 6
 准备待分发的 `index.json` 和所有条目引用的包，文件放在同一目录。在 `sdk` 目录运行预检。第一次发布时省略 `--previous`，下次发布请另存上一份可信索引并保留原件。
 
 ```shell
-python sdplugin preflight dist/index.json --host-api 6 --previous history/index.json --json
+python sdplugin preflight dist/index.json --host-api 7 --previous history/index.json --json
 ```
 
 - 检查仅在本机进行。新索引须在有效期内，上一份可以过期，也无需另备旧包。工具检查新索引的每个文件名、大小、摘要、ZIP 格式、清单、视图、权限、API 范围和发布状态。下架或撤回的包也参与本地检查，分发给用户时可以省略。
 - 如有历史索引，工具检查来源、签名方式、序号、签发时间、密钥轮换、作者、渠道、版本和安全撤回。两个渠道共用同一插件的撤回清单和最低安全版本。只比较指定的两份索引，发布者需自行保管历史记录。
 - 签名目录自动调用 [JDK 验证器](VerifyCatalog.java)，验证新旧索引及轮换授权，并验证新索引的每一份包签名。验签过程中只使用公钥、签名和本地文件内容。`--fingerprint` 后可填写从独立可信渠道取得的当前签名公钥 SHA-256 完整小写十六进制指纹。提供此参数时，免签目录或指纹不符都将失败。未固定指纹时，验签通过只能说明签名与内附公钥匹配。宿主在导入时仍独立检查发布者身份、已有绑定、安装记录和权限。
-- `--host-api` 是目标宿主支持的最高声明式 API，取 1 至 6，默认 6。宿主兼容较早 API，因此 API 6 宿主可运行声明范围为 1 至 1 的旧包。`apiMax` 限制协商上限，`apiMin` 决定最低要求。
+- `--host-api` 是目标宿主支持的最高声明式 API，取 1 至 7，默认 7。宿主兼容较早 API，因此 API 6 宿主可运行声明范围为 1 至 1 的旧包。`apiMax` 限制协商上限，`apiMin` 决定最低要求。
 - 默认输出 UTF-8 JSON。`signed` 表示签名已验证，`pinned` 表示当前指纹已与指定值核对。每个条目的 `compatible` 表示能否协商 API，`installable` 还要求条目为活动状态。`change` 区分新增、更新、下架、撤回、恢复和版本未变。`addedPermissions` 和 `removedPermissions` 列出权限变化。`policyChanged` 对比同一 ID 跨渠道合并的最低安全版本和撤回清单，即便版本未变也会标出变化。`previousBlocked` 表示旧版本是否被当前任一渠道的安全规则拦截，无历史版本时为 `null`。即使为 `false`，最终能否回退仍取决于宿主是否保有对应的合法包。
 - 退出码 0 表示全部活动条目通过预检。若活动条目需要更高 API，退出码为 1，标准输出仍有完整报告。目录、包、验签或历史校验失败时也返回 1，原因写到标准错误。命令行参数错误返回 2，索引文件读写错误返回 3。
 
