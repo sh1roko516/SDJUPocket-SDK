@@ -1,0 +1,44 @@
+{
+  "format": 3,
+  "kind": "extension",
+  "id": "demo.focus",
+  "name": "专注计划",
+  "version": "1.0.0",
+  "execution": "compute@1",
+  "provides": [],
+  "requires": [],
+  "dependencies": {},
+  "permissions": [],
+  "entry": "main.js",
+  "settings": [
+    {
+      "key": "minutes",
+      "title": "每轮专注时长（分钟）",
+      "type": "range",
+      "default": "25",
+      "min": 5,
+      "max": 60,
+      "step": 5
+    },
+    {
+      "key": "rounds",
+      "title": "专注轮数",
+      "type": "range",
+      "default": "4",
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "key": "pause",
+      "title": "轮间休息时长（分钟）",
+      "type": "range",
+      "default": "5",
+      "min": 0,
+      "max": 20,
+      "step": 5
+    }
+  ],
+  "inputs": [],
+  "samples": []
+}

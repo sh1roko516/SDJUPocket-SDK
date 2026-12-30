@@ -1,6 +1,6 @@
-# 插件平台预览 · 格式 1 和 2
+# 插件平台预览 · 格式 1 至 3
 
-在口袋电机 Dev 中试验插件注册、能力依赖、统一设置和按服务选择来源。用 Python 3.10+ 标准库即可构建。使用模拟数据，工具和当前开发版都不会执行 `main.js`、访问账号或授予清单中的权限。
+在口袋电机 Dev 中试验插件注册、能力依赖、统一设置、按服务选择来源和本地计算。用 Python 3.10+ 标准库即可构建。打包和检查工具始终只读文件内容，不执行 `main.js`。格式 1、2 保持只读预览，格式 3 允许用户在支持该契约的 Dev 版本中主动运行纯计算。
 
 ## 构建与检查
 
@@ -19,6 +19,38 @@ python -B -m unittest discover -s platform-preview
 只有清单和入口文件会写入包中。`check` 接受源目录或本工具生成的包，输出插件 ID 和包的 SHA-256，方便比对两次构建。摘要只能用于内容比对，不能证明发布者身份。
 
 安装目标为开发版 `com.sh1roko.sdjupocket.dev` 的新插件平台。正式版的声明式组件继续使用 [sdk/sdplugin](../sdk/README.md)。两套工具使用相同的文件扩展名，清单格式和加载入口相互独立。
+
+## 纯计算插件
+
+从 Dev 36 开始，使用格式 3 的插件可以读入自己的设置并输出一段纯文本。[专注计划](examples/demo.focus) 用三个步进值计算总学习时间和轮间休息时长，全程无需登录。
+
+```sh
+python -B platform-preview/plugin.py build platform-preview/examples/demo.focus
+python -B platform-preview/plugin.py check dist/platform-preview/demo.focus.sdplugin
+```
+
+1. 在插件管理安装内置「专注计划」或导入上面生成的文件。同一插件 ID 只安装一份。
+2. 从已安装插件的详情页主动运行。默认四轮，每轮学习 25 分钟，轮间休息 5 分钟，预期显示「专注 4 轮，共 115 分钟」和「学习 100 分钟，休息 15 分钟」。
+3. 打开插件设置，将专注轮数调为 1 并保存。返回后重新运行，预期总时长为 25 分钟，最后一轮后无需再安排休息。
+
+### 编写 `compute@1`
+
+[格式 3 清单](examples/demo.focus/manifest.json) 保留格式 2 的全部字段并增加 `"execution": "compute@1"`。`settings` 可以为空或声明下文列出的四种设置。`dependencies` 必须为 `{}`，`permissions`、`provides`、`requires`、`inputs` 和 `samples` 必须为 `[]`。字段必须存在且类型正确。格式 1、2 不接受 `execution`，旧包也不会自动变成可执行插件。
+
+[main.js](examples/demo.focus/main.js) 为独立 UTF-8 ES 模块，需导出名为 `compute` 的同步函数。格式 3 的源码不能包含原始 U+0000 字符。JavaScript 源码中的转义写法 `\u0000` 可以通过打包校验，但结果文本中仍禁止该控制字符。下例使用同一份清单，仅读取每轮时长和轮数。
+
+```js
+export function compute(settings) {
+    const study = Number(settings.minutes) * Number(settings.rounds)
+    return "学习 " + study + " 分钟"
+}
+```
+
+- `settings` 只含当前插件已声明且经宿主校验的设置，以 `key` 取值，未修改的项使用默认值。所有值都是字符串，数值先用 `Number` 转换，开关比较 `value === "true"`。直接判断字符串 `"false"` 的真假会得到错误结果。
+- 返回值必须是含有非空白字符的纯文本字符串，按 UTF-8 编码最多 4096 字节，最多 32 行（至多 31 个 LF）。不能返回对象、数字或 Promise。每次执行独立计算，请勿依赖上次运行的全局变量。
+- 换行请使用 LF（`\n`）。拒绝其他 ISO 控制字符（含 CR 和制表符）、双向控制字符 U+202A 至 U+202E、U+2066 至 U+2069，以及分隔符 U+2028、U+2029。
+- 运行时不提供第三方模块、网络、文件、账号或校内服务接口。请把所需逻辑写在一个源码文件内，避免无限循环或大量分配内存。设置和输出都不适合存放凭据。
+- 工具校验清单、封装与编码。`check` 通过不表示模块能成功加载、导出符合约定或输出满足大小限制，请在 Dev 中实际验证。
 
 ## 试验插件设置与服务选源
 
@@ -51,11 +83,11 @@ python -B platform-preview/plugin.py build platform-preview/examples/demo.person
 
 压缩包仅含根目录下的 `manifest.json` 和 `main.js`，按此顺序写入，使用 ZIP_STORED，固定权限与时间戳。两者均为无 BOM 的 UTF-8 文本。清单上限 64 KiB，入口上限 128 KiB。入口至少包含一个非空白字符。工具不检查 JavaScript 语法。`check` 对文件逐字节检查本工具的打包格式。Dev 导入还兼容通过宿主结构校验的 DEFLATE 及不同 ZIP 元数据，整包上限 256 KiB。内置示例由 Gradle 从同样的源文件构建，整包摘要可不同。
 
-[格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。各版本字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
+[格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。[格式 3](#纯计算插件) 再增加 `execution` 并限制服务与权限声明。各版本字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
 
 | 字段 | 约束 |
 | --- | --- |
-| `format`、`kind`、`entry` | 格式为整数 `1` 或 `2`，另两项固定为字符串 `extension` 和 `main.js` |
+| `format`、`kind`、`entry` | 格式为整数 `1`、`2` 或 `3`，另两项固定为字符串 `extension` 和 `main.js` |
 | `id` | 插件标识，保留 `host.` 和 `official.` 前缀 |
 | `name` | 显示名，1 到 48 个 UTF-16 单元，禁止首尾空白、控制字符、行与段落分隔符、格式字符和未配对代理项 |
 | `version` | 三段十进制版本号，每段 0 到 9999，不允许前导零 |

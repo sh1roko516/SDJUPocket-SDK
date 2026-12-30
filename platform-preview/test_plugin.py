@@ -217,5 +217,49 @@ class ContributionsTest(unittest.TestCase):
                 self.reject(**{declared: capabilities, field: bad})
 
 
+COMPUTE = PREVIEW | {"format": 3, "execution": "compute@1", "provides": [], "requires": [],
+                     "dependencies": {}, "permissions": []}
+
+
+class ComputeTest(unittest.TestCase):
+    def test_explicit_contract_and_preview_separation(self):
+        # The test source throws if run. Validation is deliberately limited to data.
+        self.assertEqual(plugin.validate(files(**COMPUTE)), BASE["id"])
+        for old in (BASE, BASE | PREVIEW):
+            with self.assertRaises(ValueError):
+                plugin.validate(files(**old, execution="compute@1"))
+        for invalid in ("compute@2", "compute@1 ", "Compute@1", "", 1, True, None, [], {}):
+            with self.subTest(execution=invalid), self.assertRaises(ValueError):
+                plugin.validate(files(**(COMPUTE | {"execution": invalid})))
+        for field in ("execution", "settings", "inputs", "samples"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                plugin.validate(files(**{key: value for key, value in COMPUTE.items() if key != field}))
+        raw = files(**COMPUTE)
+        raw["manifest.json"] = raw["manifest.json"].replace(b'"execution":', b'"execution":"compute@1","execution":')
+        with self.assertRaisesRegex(ValueError, "重复"):
+            plugin.validate(raw)
+
+    def test_raw_nul_only_rejected_in_executable_source(self):
+        raw = {"main.js": b"const value = '\x00'"}
+        with self.assertRaisesRegex(ValueError, r"U\+0000"):
+            plugin.validate(files(**COMPUTE) | raw)
+        for old in (BASE, BASE | PREVIEW):
+            self.assertEqual(plugin.validate(files(**old) | raw), BASE["id"])
+        escaped = {"main.js": b"const value = '\\u0000'"}
+        self.assertEqual(plugin.validate(files(**COMPUTE) | escaped), BASE["id"])
+
+    def test_only_local_settings_allowed(self):
+        valid = COMPUTE | {"settings": [TOGGLE, CHOICE, RANGE, TEXT]}
+        self.assertEqual(plugin.validate(files(**valid)), BASE["id"])
+        for change in ({"permissions": ["study.read"]}, {"dependencies": {"demo.source": "1.0.0"}},
+                       {"provides": ["demo.source@1"]}, {"requires": ["demo.source@1"]},
+                       {"inputs": [{"capability": "demo.source@1", "title": "来源"}]},
+                       {"samples": [{"capability": "demo.source@1", "preview": "内容"}]},
+                       {"requires": False}, {"dependencies": []}, {"permissions": None},
+                       {"settings": [RANGE | {"default": "4"}]}, {"format": 3.0}, {"format": 4}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plugin.validate(files(**(valid | change)))
+
+
 if __name__ == "__main__":
     unittest.main()
