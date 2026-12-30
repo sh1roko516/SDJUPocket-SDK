@@ -17,6 +17,9 @@ export interface ScheduleCourse {
   readonly day: number
   readonly first: number
   readonly last: number
+  /** Optional exceptions to the slot timetable, supplied as a pair of HH:mm local times. */
+  readonly startTime?: string
+  readonly endTime?: string
 }
 
 export interface ScheduleReply {
@@ -27,6 +30,7 @@ export interface ScheduleReply {
   readonly week: number
   readonly courses: readonly ScheduleCourse[]
   readonly terms?: readonly string[]
+  readonly catalog?: readonly string[]
   /** Optional complete daily totals, one Monday-first row per teaching week. */
   readonly counts?: readonly (readonly number[])[]
 }
@@ -61,14 +65,27 @@ function request(value: unknown): ScheduleRequest {
   return query
 }
 
+export function validCourseTime(value: unknown): value is string {
+  return typeof value === 'string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)
+}
+
 function course(value: unknown): ScheduleCourse {
-  fields(value, ['id', 'name', 'teacher', 'room', 'day', 'first', 'last'])
+  const keys = ['id', 'name', 'teacher', 'room', 'day', 'first', 'last']
+  const row = value as ScheduleCourse
+  if (row?.startTime !== undefined || row?.endTime !== undefined) keys.push('startTime', 'endTime')
+  fields(value, keys)
   const { id, name, teacher, room } = value
   check(isLabel(id, 48) && isLabel(name, 80) && isLabel(teacher, 48, true) && isLabel(room, 48, true))
   const first = integer(value.first, 16)
   const last = integer(value.last, 16)
   check(first <= last)
-  return { id, name, teacher, room, day: integer(value.day, 7), first, last }
+  const base = { id, name, teacher, room, day: integer(value.day, 7), first, last }
+  if ('startTime' in value) {
+    const { startTime, endTime } = value
+    check(validCourseTime(startTime) && validCourseTime(endTime) && startTime < endTime)
+    return { ...base, startTime, endTime }
+  }
+  return base
 }
 
 function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
@@ -76,6 +93,7 @@ function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
   const keys = ['term', 'start', 'weeks', 'week', 'courses']
   if (metadata?.terms !== undefined) keys.push('terms')
   if (metadata?.counts !== undefined) keys.push('counts')
+  if (metadata?.catalog !== undefined) keys.push('catalog')
   fields(value, keys)
   const { term, start } = value
   check(isLabel(term, 48))
@@ -90,7 +108,11 @@ function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
   const courses = Array.from(value.courses, course)
   check(new Set(courses.map(item => item.id)).size === courses.length)
   if (query?.term !== undefined) check(query.term === term)
-  const { terms, counts } = metadata
+  const { terms, counts, catalog } = metadata
+  if (catalog !== undefined) {
+    check(Array.isArray(catalog) && catalog.length <= 100 && catalog.every(name => isLabel(name, 80)) &&
+      new Set(catalog).size === catalog.length)
+  }
   if (terms !== undefined) {
     check(Array.isArray(terms) && terms.length >= 1 && terms.length <= 20 &&
       terms.includes(term) && terms.every(name => isLabel(name, 48)) && new Set(terms).size === terms.length)
@@ -102,7 +124,7 @@ function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
       for (const count of row) check(Number.isInteger(count) && count >= 0 && count <= 99)
     }
   }
-  const result = { term, start, weeks, week, courses,
+  const result = { term, start, weeks, week, courses, ...(catalog === undefined ? {} : { catalog }),
     ...(terms === undefined ? {} : { terms }), ...(counts === undefined ? {} : { counts }) }
   check(utf8Size(JSON.stringify(result)) <= 4096)
   return result

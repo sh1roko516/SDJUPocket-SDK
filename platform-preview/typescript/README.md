@@ -127,7 +127,11 @@ export const invoke = definePlugin({
 
 ## 周课表契约
 
-首次查询省略新增的可选字段。支持多学期的提供者返回 `terms`（包含当前学期，1 至 20 个唯一名称），选择时原样传回 `term`。响应必须匹配显式请求的学期。可选的 `counts` 为完整学期的每日课次二维数组，每周一行，每行从周一开始有七个整数。一个学期的学年、首周一、周数和节次定义由来源决定，切换来源后不要沿用旧来源的学期。
+当实际上课时间与固定节次不一致时，`ScheduleCourse` 可同时给出 `startTime` 和 `endTime`。使用当地时间 `HH:mm`，开始需早于结束。服务去重时应区分实际时段，单次隐藏或编辑保留原时段为 `targetStartTime`、`targetEndTime`。
+
+首次查询省略新增的可选字段。支持多学期的提供者返回 `terms`（包含当前学期，1 至 20 个唯一名称），选择时原样传回 `term`。响应必须匹配显式请求的学期。可选的 `counts` 为完整学期的每日课次二维数组，每周一行，每行从周一开始有七个整数。`catalog` 可提供本学期去重后的原始课名（至多 100 门），不随显示规则变更。工作区 `catalog` 按 `offset` 读取，每页最多 12 个名称，回复包含 `version`、`names`、`offset` 和 `total`。新建整门课规则时可用 `targetName` 代替课次 `target`，服务须从该版本的原始目录核对名称。
+
+一个学期的学年、首周一、周数和节次定义由来源决定，切换来源后不要沿用旧来源的学期。
 
 [`@sdjupocket/sdk/schedule`](src/schedule.ts) 提供两个使用相同字段的 `Service<ScheduleRequest, ScheduleReply>`。课表服务从适配器读取 `scheduleSource`（`schedule.source@1`），通过 `scheduleService`（`schedule.service@1`）向页面提供整理后的课表。页面可独立选择服务。自行合并时先核对学期、起始日期和总周数，再处理重复课程、标识冲突和超限情况。
 

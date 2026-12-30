@@ -1,7 +1,7 @@
 import type { Service } from './index'
-import { scheduleService, type ScheduleCourse, type ScheduleReply } from './schedule'
+import { validCourseTime, scheduleService, type ScheduleCourse, type ScheduleReply } from './schedule'
 
-export type CourseFields = Omit<ScheduleCourse, 'id'>
+export type CourseFields = Omit<ScheduleCourse, 'id' | 'startTime' | 'endTime'>
 export type RuleKind = 'add' | 'edit' | 'editAll' | 'hide' | 'hideAll'
 
 export interface RuleDraft {
@@ -10,6 +10,8 @@ export interface RuleDraft {
   weeks: readonly number[]
   /** Original course ID for a new hide/edit. Updates use the existing rule ID. */
   target?: string
+  /** Original name from the catalog for a new whole-course rule. */
+  targetName?: string
   course?: CourseFields
 }
 
@@ -22,6 +24,8 @@ export interface ScheduleRule {
   target?: string
   targetTeacher?: string
   targetRoom?: string
+  targetStartTime?: string
+  targetEndTime?: string
   day?: number
   first?: number
   last?: number
@@ -31,6 +35,7 @@ export interface ScheduleRule {
 export type WorkspaceRequest = { term?: string } & (
   | { op: 'week', week: number, refresh?: boolean }
   | { op: 'calendar' | 'rules', week: number }
+  | { op: 'catalog', week: number, offset: number }
   | { op: 'save', week: number, version: string, rule: RuleDraft }
   | { op: 'delete' | 'toggle', week: number, version: string, id: string }
 )
@@ -39,6 +44,7 @@ export type WorkspaceReply =
   | { op: 'week', data: ScheduleReply, version: string, cache: boolean, custom: Record<string, string> }
   | { op: 'calendar', term: string, terms?: readonly string[], start: string, weeks: number, counts: (number[] | null)[] }
   | { op: 'rules', version: string, weeks: number, rules: ScheduleRule[] }
+  | { op: 'catalog', version: string, names: string[], offset: number, total: number }
   | { op: 'saved' }
   | { op: 'error', message: string }
 
@@ -68,7 +74,8 @@ function slot(value: Pick<ScheduleRule, 'day' | 'first' | 'last'>) {
 
 function checkRule(rule: ScheduleRule | RuleDraft, stored: boolean) {
   const keys = ['kind', 'weeks', 'id', 'target', 'course']
-  if (stored) keys.push('enabled', 'day', 'first', 'last', 'targetRoom', 'targetTeacher')
+  if (stored) keys.push('enabled', 'day', 'first', 'last', 'targetRoom', 'targetTeacher', 'targetStartTime', 'targetEndTime')
+  else keys.push('targetName')
   fields(rule, keys)
   const { kind, weeks, id, course, target } = rule
   check(['add', 'edit', 'editAll', 'hide', 'hideAll'].includes(kind))
@@ -77,7 +84,10 @@ function checkRule(rule: ScheduleRule | RuleDraft, stored: boolean) {
   for (const week of weeks) integer(week, 30)
   check(new Set(weeks).size === weeks.length)
   if (stored || id !== undefined) label(id, 32)
-  if (kind === 'add' || (!stored && id !== undefined)) check(target === undefined)
+  if (!stored && 'targetName' in rule) {
+    check(all && id === undefined && target === undefined)
+    label(rule.targetName, 80)
+  } else if (kind === 'add' || (!stored && id !== undefined)) check(target === undefined)
   else label(target, stored ? 80 : 48)
   if (stored) {
     check('enabled' in rule && typeof rule.enabled === 'boolean')
@@ -85,9 +95,14 @@ function checkRule(rule: ScheduleRule | RuleDraft, stored: boolean) {
       slot(rule)
       label(rule.targetRoom, 48, true)
       label(rule.targetTeacher, 48, true)
+      if (rule.targetStartTime !== undefined || rule.targetEndTime !== undefined) {
+        check(validCourseTime(rule.targetStartTime) && validCourseTime(rule.targetEndTime) &&
+          rule.targetStartTime < rule.targetEndTime)
+      }
     } else {
       check(rule.day === undefined && rule.first === undefined && rule.last === undefined)
       check(rule.targetRoom === undefined && rule.targetTeacher === undefined)
+      check(rule.targetStartTime === undefined && rule.targetEndTime === undefined)
     }
   }
   if (kind === 'hide' || kind === 'hideAll') check(course === undefined)
@@ -111,6 +126,9 @@ function request(value: unknown): WorkspaceRequest {
   if (query?.op === 'week') {
     keys.push('refresh')
     check(query.refresh === undefined || typeof query.refresh === 'boolean')
+  } else if (query?.op === 'catalog') {
+    keys.push('offset')
+    integer(query.offset, 300, 0)
   } else if (query?.op === 'save' || query?.op === 'delete' || query?.op === 'toggle') {
     keys.push('version', query.op === 'save' ? 'rule' : 'id')
     label(query.version, 64)
@@ -146,6 +164,16 @@ function reply(value: unknown, query?: WorkspaceRequest): WorkspaceReply {
       check(typeof data.cache === 'boolean')
       fields(data.custom, row.courses.map(c => c.id))
       for (const key of Object.values(data.custom)) label(key, 32)
+    } else if (data?.op === 'catalog') {
+      fields(data, ['op', 'version', 'names', 'offset', 'total'])
+      label(data.version, 64)
+      integer(data.total, 300, 0)
+      integer(data.offset, data.total, 0)
+      if (query?.op === 'catalog') check(data.offset === query.offset)
+      check(Array.isArray(data.names) && data.names.length <= 12 &&
+        data.offset + data.names.length <= data.total && (data.names.length || data.offset === data.total))
+      check(new Set(data.names).size === data.names.length)
+      for (const name of data.names) label(name, 80)
     } else if (data?.op === 'calendar') {
       fields(data, ['op', 'term', 'terms', 'start', 'weeks', 'counts'])
       const { term, start, weeks, counts } = data

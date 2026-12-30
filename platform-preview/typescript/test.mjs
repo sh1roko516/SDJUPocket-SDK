@@ -695,3 +695,25 @@ test('toolbar actions reuse declared nodes, calendars distinguish unread from ze
     await assert.rejects(deliver({ ...view, sections: [{ ...section, nodes: [term, { ...dates, ...bad }] }] }), TypeError)
   }
 })
+
+test('catalog pages bind their offset and names can only target a new whole-course rule', () => {
+  const request = { op: 'catalog', week: 4, offset: 12 }
+  const data = { op: 'catalog', version: 'v1', offset: 12, total: 13, names: ['数据结构'] }
+  assert.deepEqual(scheduleWorkspace.reply(data, request), data)
+  assert.throws(() => scheduleWorkspace.reply({ ...data, offset: 11 }, request))
+  assert.throws(() => scheduleWorkspace.reply({ ...data, names: [] }, request))
+  const save = { op: 'save', version: 'v1', week: 4, rule: { kind: 'hideAll', weeks: [], targetName: '数据结构' } }
+  assert.deepEqual(scheduleWorkspace.request(save), save)
+  for (const rule of [{ id: 'a' }, { target: 'b' }, { kind: 'hide', weeks: [4] }]) {
+    assert.throws(() => scheduleWorkspace.request({ ...save, rule: { ...save.rule, ...rule } }))
+  }
+})
+
+test('exception times are complete, valid local clock intervals', () => {
+  const item = { id: 'lab', name: '实训', day: 1, first: 1, last: 1, room: '', teacher: '', startTime: '08:30', endTime: '09:15' }
+  const decode = course => scheduleSource.reply({ week: 1, start: '2026-12-28', weeks: 1, term: '模拟', courses: [course] })
+  assert.deepEqual(decode(item).courses[0], item)
+  for (const endTime of [undefined, '8:45', '08:10', '08:30', '24:00', '09:60']) {
+    assert.throws(() => decode({ ...item, endTime }))
+  }
+})
