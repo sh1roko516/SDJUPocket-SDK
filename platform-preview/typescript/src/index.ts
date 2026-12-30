@@ -1,8 +1,11 @@
 /** TypeScript surface for the service@1 contract. No DOM, Node or native bindings. */
 import { decodeSnapshot, chaoxingRecords, type ChaoxingReply, type ChaoxingRequest } from './chaoxing'
 import { isLabel } from './text'
-import { encodeOverview, overviewCapability, readOverviewRequest, type OverviewCard, type OverviewContext, type OverviewRequest } from './overview'
+import { isSubscription, overviewCapability, reminderCapability } from './subscription'
+import { encodeReminders, readReminderRequest, type ReminderList, type ReminderRequest } from './reminders'
+import { encodeOverview, readOverviewRequest, type OverviewCard, type OverviewContext, type OverviewRequest } from './overview'
 
+export type { ReminderEvent, ReminderList, ReminderRequest } from './reminders'
 export type { OverviewCard, OverviewContext, OverviewRequest, OverviewRow } from './overview'
 
 export type Input = {
@@ -69,6 +72,8 @@ export interface Plugin {
   backup?(context: BackupContext, payload: string): Async<string>
   /** A host-requested snapshot, outside the normal plugin lifecycle. */
   overview?(context: OverviewContext, request: OverviewRequest): Async<OverviewCard>
+  /** Read-only schedule of upcoming occurrences. Delivery and permissions belong to the host. */
+  reminders?(context: OverviewContext, request: ReminderRequest): Async<ReminderList>
   deactivate?(context: Context): Async<void>
 }
 
@@ -92,7 +97,7 @@ type Trial = { readonly capability: string, called: boolean }
 
 function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial): Context {
   async function send(request: Record<string, string>): Promise<string | null> {
-    if (request.capability === overviewCapability) throw new ServiceError('unsupported_service')
+    if (isSubscription(request.capability)) throw new ServiceError('unsupported_service')
     if (trial && (request.capability !== trial.capability || (request.op !== 'sources' && request.op !== 'call'))) {
       throw new ServiceError('trial_denied')
     }
@@ -185,7 +190,7 @@ function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial)
 export async function serve<Q, R>(
   service: Service<Q, R>, request: Call, handler: (query: Q) => Async<R>,
 ): Promise<string> {
-  if (service.capability !== request.capability || request.capability === overviewCapability) {
+  if (service.capability !== request.capability || isSubscription(request.capability)) {
     throw new ServiceError('unsupported_service')
   }
   const query = service.request(JSON.parse(request.payload))
@@ -195,14 +200,18 @@ export async function serve<Q, R>(
 /** One lifecycle per isolated invocation. A killed process cannot finish cleanup. */
 export function definePlugin(plugin: Plugin): Invoke {
   return async function invoke(input: Input, exchange: Exchange): Promise<string> {
-    if (input.kind === 'subscription' || input.capability === overviewCapability) {
-      if (input.kind !== 'subscription' || input.capability !== overviewCapability || !plugin.overview) {
-        throw new ServiceError('unsupported_service')
-      }
-      const request = readOverviewRequest(input.payload)
+    if (input.kind === 'subscription' || isSubscription(input.capability)) {
+      if (input.kind !== 'subscription') throw new ServiceError('unsupported_service')
       const { settings, storage, call, callSource, sources, sourceRevision } = connect(input.settings, exchange)
       const ctx = Object.freeze({ settings, get: storage.get, call, callSource, sources, sourceRevision })
-      return encodeOverview(await plugin.overview(ctx, request))
+      if (input.capability === overviewCapability && plugin.overview) {
+        return encodeOverview(await plugin.overview(ctx, readOverviewRequest(input.payload)))
+      }
+      if (input.capability === reminderCapability && plugin.reminders) {
+        const request = readReminderRequest(input.payload)
+        return encodeReminders(await plugin.reminders(ctx, request), request.now)
+      }
+      throw new ServiceError('unsupported_service')
     }
     // A backup never runs the normal lifecycle or exposes settings and services.
     if (input.kind === 'backup' || input.capability === 'local.backup@1') {

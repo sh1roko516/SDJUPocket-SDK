@@ -871,3 +871,85 @@ test('overview cards enforce exact serialized shapes, UTF-16 limits, timestamps 
       { ...row, title: '书\u202e' }, { ...row, extra: 'link' }].map(item => ({ ...card, rows: [item] })),
   ]) await assert.rejects(send(invalid), TypeError)
 })
+
+const now = 1798673840000
+const reminders = { ...run, kind: 'subscription', capability: 'local.reminders@1', payload: JSON.stringify({ now }) }
+const occurrence = { id: 'day1:math_1.A-42', at: now + 60000, title: '高等数学', detail: 'A201' }
+
+test('page and service reminders use the read-only local subscription context, separate from overview', async () => {
+  const denied = () => assert.fail('Unexpected lifecycle, overview or UI call')
+  for (const define of [definePlugin, definePage]) {
+    const invoke = define({
+      activate: denied, deactivate: denied, render: denied, run: denied, call: denied, trial: denied, overview: denied,
+      async reminders(ctx, request) {
+        assert.deepEqual(request, { now })
+        assert.deepEqual(Object.keys(ctx).sort(), ['call', 'callSource', 'get', 'settings', 'sourceRevision', 'sources'])
+        assert.ok(Object.isFrozen(ctx) && Object.isFrozen(ctx.settings) && Object.isFrozen(request))
+        assert.equal(ctx.settings.pages, '20')
+        assert.equal(await ctx.get('target'), '1')
+        assert.equal(await ctx.call(service, 'event'), 'school')
+        return { events: [occurrence] }
+      },
+    })
+    const calls = []
+    const reply = await invoke(reminders, raw => {
+      const msg = JSON.parse(raw)
+      calls.push(msg.op)
+      return ok(msg.op === 'get' ? '1' : '"school"')
+    })
+    assert.deepEqual(calls, ['get', 'call'])
+    assert.deepEqual(JSON.parse(reply), { events: [occurrence] })
+  }
+})
+
+test('reminders reject untrusted subscription entry, ordinary calls and malformed time payloads', async () => {
+  const denied = () => assert.fail('Invalid reminder request was dispatched')
+  for (const define of [definePlugin, definePage]) {
+    const invoke = define({
+      activate: denied, render: denied, run: denied, trial: denied, call: denied, reminders: denied,
+    })
+    for (const kind of ['trial', 'call', 'backup', 'page', 'run']) {
+      await assert.rejects(invoke({ ...reminders, kind }, denied), { code: 'unsupported_service' })
+    }
+    await assert.rejects(define({ run: denied, render: denied, overview: denied })(reminders, denied), ServiceError)
+    await assert.rejects(invoke(subscription, denied), ServiceError)
+    for (const payload of [subscription.payload, 'null', '{}', '[]', '{"now":"1"}', '{"now":0}', '{"now":1.5}',
+      '{"now":1,"now":1}', '{"now":253402300800000}', '{"now":1,"extra":true}', '{"now":1e3}', null]) {
+      await assert.rejects(invoke({ ...reminders, payload }, denied), TypeError)
+    }
+  }
+  const reserved = { ...service, capability: reminders.capability }
+  for (const attempt of [ctx => ctx.call(reserved, 'read'), ctx => ctx.callSource(reserved, ids[0], 'read'),
+    ctx => ctx.sources(reserved), ctx => ctx.sourceRevision(reserved)]) {
+    await assert.rejects(definePlugin({ run: attempt })(run, denied), { code: 'unsupported_service' })
+  }
+  await assert.rejects(serve(reserved, reminders, denied), { code: 'unsupported_service' })
+})
+
+test('reminder events use unique occurrence IDs, a 24-hour window and a 4096-byte serialized limit', async () => {
+  const send = list => definePlugin({ run: assert.fail, reminders: () => list })(reminders, assert.fail)
+  const full = {
+    events: Array.from({ length: 10 }, (_, i) => ({
+      ...occurrence, id: String(i).repeat(72), at: i ? now + 1 : now + 86400000,
+    })),
+  }
+  for (const list of [{ events: [] }, full, { events: [{ ...occurrence, title: '📖'.repeat(32), detail: '字'.repeat(72) }] }]) {
+    assert.deepEqual(JSON.parse(await send(list)), list)
+  }
+  for (const invalid of [
+    null, undefined, [], {}, { events: null }, { events: Array(1) }, { events: [], extra: true },
+    { events: [occurrence, { ...occurrence, at: now + 1 }] }, { events: [...full.events, occurrence] },
+    { toJSON: () => ({ events: [null] }) },
+    ...[{}, null, { ...occurrence, action: 'open' }, { ...occurrence, title: '📖'.repeat(33) },
+      { ...occurrence, title: '' }, { ...occurrence, title: 'a\nb' }, { ...occurrence, detail: '字'.repeat(73) },
+      { ...occurrence, detail: 'a\u202e' }].map(event => ({ events: [event] })),
+    ...['', null, 1, 'x'.repeat(73), ' x', 'x\n', 'a/b', '课程'].map(id => ({ events: [{ ...occurrence, id }] })),
+    ...[undefined, now, now - 1, now + 0.5, now + 86400001, String(now + 1)].map(at => ({ events: [{ ...occurrence, at }] })),
+  ]) await assert.rejects(send(invalid), TypeError)
+  // Vary a multibyte field and retain an otherwise valid list on both sides of the limit.
+  const list = { events: full.events.map(event => ({ ...event, title: '课'.repeat(64), detail: '室'.repeat(30) })) }
+  list.events[0].detail += 'a'.repeat(24)
+  assert.equal(Buffer.byteLength(await send(list)), 4096)
+  list.events[0].detail += 'b'
+  await assert.rejects(send(list), TypeError)
+})

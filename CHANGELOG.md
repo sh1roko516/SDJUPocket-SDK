@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- Dev 49 增加[本地提醒](platform-preview/typescript/REMINDERS.md)。服务和页面插件可声明 `local.reminders@1`，在独立只读入口提供未来 24 小时内最多 10 个事件。校验事件标识、时间窗口、文本和序列化大小，拒绝普通服务或试读调用。补充[桌面小组件](platform-preview/typescript/OVERVIEW.md)复用概览卡片的授权说明。
+
 - Dev 48 新增[概览卡片与只读订阅](platform-preview/typescript/OVERVIEW.md)。服务和页面插件可声明 `local.overview@1`，用 `overview(ctx, request)` 生成摘要。SDK 单独分派宿主订阅，限制上下文并校验卡片字段、时间和文本长度。新增普通调用冒充订阅、权限范围、请求格式及卡片上限的回归测试。
 - Dev 48 为 `ctx.call` 和 `ctx.callSource` 增加可选的 [`{ cacheOnly: true }`](platform-preview/typescript/README.md#只读本地快照)，子调用链只读本地快照。仅 `cache_miss` 允许回退已有缓存，普通调用保留原格式。学习通专用清单暂不兼容概览声明。
 

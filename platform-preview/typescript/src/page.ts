@@ -267,6 +267,7 @@ export function definePage(page: PagePlugin): PageInvoke {
       call: page.call,
       trial: page.trial,
       overview: page.overview,
+      reminders: page.reminders,
       async run(context) {
         const event = readEvent(input.payload)
         const frame = JSON.stringify(await page.render(context, event))
