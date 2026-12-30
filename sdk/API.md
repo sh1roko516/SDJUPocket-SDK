@@ -1,6 +1,6 @@
 # 口袋电机声明式插件 API 1–6
 
-SDK 0.7.0 · 由 `sdplugin generate` 从 [schema.json](schema.json) 生成。
+SDK 0.8.0 · 由 `sdplugin generate` 从 [schema.json](schema.json) 生成。
 
 入口为 manifest.json，视图文件入口为 #/$defs/View。离线模拟消息不放入包内。
 

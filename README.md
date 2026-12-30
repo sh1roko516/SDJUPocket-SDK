@@ -4,7 +4,7 @@
 
 | 我要做什么 | 从这里开始 | 当前接口 |
 | --- | --- | --- |
-| 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.7.0，声明式 API 1–6 |
+| 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.8.0，声明式 API 1–6 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
 
 ## 制作第一张卡片
@@ -19,7 +19,7 @@ python sdk/sdplugin build my-course --out-dir dist
 python sdk/sdplugin inspect dist/my-course.sdplugin
 ```
 
-打开 `dev` 输出的 HTML 预览。在应用「更多 → 个性化 → 扩展管理 → 本地安装」选择 `dist/my-course.sdplugin`，核对权限，再授权并启用。官方组件和社区插件使用同一 API 和授权规则。发布者身份由目录签名确认。查看[分发指南](sdk/catalog/README.md)。
+打开 `dev` 输出的 HTML 预览。在应用「更多 → 个性化 → 扩展管理 → 本地安装」选择 `dist/my-course.sdplugin`，核对权限，再授权并启用。官方组件和社区插件使用同一 API 和授权规则。发布者身份由目录签名确认。发行前运行 `python sdk/sdplugin preflight dist/index.json --host-api 6` 检查整批包。升级时传入 `--previous` 对照上一份可信索引，签名目录可再传入 `--fingerprint` 核对发布者。查看[分发指南](sdk/catalog/README.md)。
 
 ## 开发学校适配器
 

@@ -10,6 +10,7 @@
 python sdplugin build examples/exam-countdown --out-dir dist
 python sdplugin inspect dist/exam-countdown.sdplugin
 java catalog/SignCatalog.java catalog/example.properties dist dist/index.json --unsigned
+python sdplugin preflight dist/index.json --host-api 6
 ```
 
 `--unsigned` 输出 UTF-8 JSON，沿用同一份元数据和逐包 SHA-256 摘要检查。省略签名信封、公钥、退役密钥和条目签名。配置中的 `retiredKeys=` 需保持为空。无签名时摘要只能用来核对包与索引的一致性，无法证明作者身份。
@@ -18,6 +19,21 @@ java catalog/SignCatalog.java catalog/example.properties dist dist/index.json --
 - 在线分发时，将两个文件放在同一个公开 HTTPS 目录，用户在「社区插件」输入索引直链。无需服务端程序。网址不能包含账号、密码、参数或锚点，不能重定向。安装包只能位于索引同目录。示例地址为 `https://example.org/extensions/index.json`。
 - 发布更新时，每个版本使用独立文件名，先上传新包，再递增 `sequence` 和插件版本、更新摘要与变更说明，签发新索引。保留旧包以支持仍在有效期内的旧索引。索引有效期最长 31 天，到期前需要重新发布。
 - 已绑定的免签索引通过原地址或原离线方式更新。社区签名目录不允许以免签方式覆盖。更换社区来源前，先移除原社区目录的安装和未知隔离项，再解除绑定。
+
+## 发布前预检
+
+准备待分发的 `index.json` 和所有条目引用的包，文件放在同一目录。在 `sdk` 目录运行预检。第一次发布时省略 `--previous`，下次发布请另存上一份可信索引并保留原件。
+
+```shell
+python sdplugin preflight dist/index.json --host-api 6 --previous history/index.json --json
+```
+
+- 检查仅在本机进行。新索引须在有效期内，上一份可以过期，也无需另备旧包。工具检查新索引的每个文件名、大小、摘要、ZIP 格式、清单、视图、权限、API 范围和发布状态。下架或撤回的包也参与本地检查，分发给用户时可以省略。
+- 如有历史索引，工具检查来源、签名方式、序号、签发时间、密钥轮换、作者、渠道、版本和安全撤回。两个渠道共用同一插件的撤回清单和最低安全版本。只比较指定的两份索引，发布者需自行保管历史记录。
+- 签名目录自动调用 [JDK 验证器](VerifyCatalog.java)，验证新旧索引及轮换授权，并验证新索引的每一份包签名。验签过程中只使用公钥、签名和本地文件内容。`--fingerprint` 后可填写从独立可信渠道取得的当前签名公钥 SHA-256 完整小写十六进制指纹。提供此参数时，免签目录或指纹不符都将失败。未固定指纹时，验签通过只能说明签名与内附公钥匹配。宿主在导入时仍独立检查发布者身份、已有绑定、安装记录和权限。
+- `--host-api` 是目标宿主支持的最高声明式 API，取 1 至 6，默认 6。宿主兼容较早 API，因此 API 6 宿主可运行声明范围为 1 至 1 的旧包。`apiMax` 限制协商上限，`apiMin` 决定最低要求。
+- 默认输出 UTF-8 JSON。`signed` 表示签名已验证，`pinned` 表示当前指纹已与指定值核对。每个条目的 `compatible` 表示能否协商 API，`installable` 还要求条目为活动状态。`change` 区分新增、更新、下架、撤回、恢复和版本未变。`addedPermissions` 和 `removedPermissions` 列出权限变化。`policyChanged` 对比同一 ID 跨渠道合并的最低安全版本和撤回清单，即便版本未变也会标出变化。`previousBlocked` 表示旧版本是否被当前任一渠道的安全规则拦截，无历史版本时为 `null`。即使为 `false`，最终能否回退仍取决于宿主是否保有对应的合法包。
+- 退出码 0 表示全部活动条目通过预检。若活动条目需要更高 API，退出码为 1，标准输出仍有完整报告。目录、包、验签或历史校验失败时也返回 1，原因写到标准错误。命令行参数错误返回 2，索引文件读写错误返回 3。
 
 ## 可选签名
 
@@ -33,6 +49,7 @@ java catalog/SignCatalog.java catalog/example.properties dist dist/index.json --
 python sdplugin build examples/exam-countdown --out-dir dist
 python sdplugin inspect dist/exam-countdown.sdplugin
 java catalog/SignCatalog.java catalog/example.properties dist dist/catalog.json --demo
+python sdplugin preflight dist/catalog.json
 ```
 
 工具先核对审核者在 [example.properties](example.properties) 中记录的原始包摘要，再签署逐包签名与索引。输出路径必须尚不存在。将 `dist/catalog.json` 和对应的 `.sdplugin` 文件分别交给测试用户。先选择索引，对照维护者提供的完整指纹并确认来源，再选择对应插件包，检查插件权限并确认安装。
@@ -42,7 +59,7 @@ java catalog/SignCatalog.java catalog/example.properties dist dist/catalog.json 
 ## 发布受控目录
 
 1. 在离线签名环境准备独立的 P-256 目录签名身份。不要使用 APK、CI 或其他服务的密钥。密钥库保存在仓库和分发目录之外，限制访问并单独备份。只向用户提供索引、包和经过独立核验的来源指纹。
-2. 使用 `sdplugin check` 和 `sdplugin inspect` 核对包内容，检查插件用途、作者、权限、版本、兼容范围和变更。把审核通过的 SHA-256 和元数据填入 UTF-8 的独立 `.properties` 文件。示例工具只核对摘要和基本格式，宿主还要独立检查真实清单和兼容性。
+2. 使用 `sdplugin check` 和 `sdplugin inspect` 核对包内容，检查插件用途、作者、权限、版本、兼容范围和变更。把审核通过的 SHA-256 和元数据填入 UTF-8 的独立 `.properties` 文件。签名工具核对摘要和基本格式，签署后执行 `preflight` 检查真实清单和兼容性。
 3. 递增 `sequence` 后签名。维护者在交互终端输入专用密钥库口令。工具只读取显式指定的 `*.catalog.p12`，要求密钥库中仅有名为 `sdjupocket-catalog-v1` 的一项密钥，私钥与密钥库使用相同口令。命令行和元数据中均不填写口令。
 4. 在隔离环境检查新目录的接收、安装与恢复。确认终端输出的指纹与记录一致后，再交付已审核的文件。
 

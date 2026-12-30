@@ -1,6 +1,6 @@
 # 口袋电机离线插件 SDK
 
-组件 SDK 0.7.0 支持声明式插件 API 1 至 6。开发组件只需要 Python 3.10 或更新版本的标准库，无需安装 Android 工具、登录学校、连接手机或提供签名材料。工具只处理本地目录、合成样例和未签名的 `.sdplugin` 文件。SDK 版本、宿主应用版本、插件版本和 API 级别分别演进。
+组件 SDK 0.8.0 支持声明式插件 API 1 至 6。开发组件只需要 Python 3.10 或更新版本的标准库，无需安装 Android 工具、登录学校、连接手机或提供签名材料。打包和预览只处理本地目录、合成样例和 `.sdplugin` 文件。[发布前预检](catalog/README.md#发布前预检)可核对一整份目录，检查签名目录还需要 JDK 17 或更新版本。SDK 版本、宿主应用版本、插件版本和 API 级别分别演进。
 
 [兼容政策](COMPATIBILITY.md) 列出已支持的能力与迁移窗口。可以独立复验 [API 1 历史样例](compat/api1/README.md)、[API 2 课程卡边界](compat/api2/README.md)、[API 3 页面用例](tests/test_api3_pages.py)、[API 4 设置用例](tests/test_api4_settings.py)、[API 5 作业时间边界](compat/api5/next-assignment.json) 和 [API 6 周课表边界](compat/api6/schedule-week.json)。
 
