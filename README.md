@@ -1,11 +1,12 @@
 # SDJUPocket SDK
 
-为[口袋电机](https://github.com/sh1roko516/SDJUPocket)开发组件和学校适配器。两条开发路径都可以在独立仓库里完成，无需克隆 Android 工程，也无需提供校园账号。
+为[口袋电机](https://github.com/sh1roko516/SDJUPocket)开发组件、插件和学校适配器。可在独立仓库中完成开发，无需克隆 Android 工程，也无需提供校园账号。
 
 | 我要做什么 | 从这里开始 | 当前接口 |
 | --- | --- | --- |
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.9.0，声明式 API 1–7 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
+| 在开发版试验能力注册和插件依赖 | [插件平台预览](platform-preview/README.md) · [四个示例](platform-preview/examples) | 预览格式 1，仅校验与管理，尚不执行脚本 |
 
 ## 制作第一张卡片
 

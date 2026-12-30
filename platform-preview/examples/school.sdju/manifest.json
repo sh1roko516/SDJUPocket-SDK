@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "kind": "extension",
+  "id": "school.sdju",
+  "name": "上海电机学院适配器示例",
+  "version": "1.0.0",
+  "provides": [
+    "sdju.jwgl.session@1"
+  ],
+  "requires": [],
+  "dependencies": {},
+  "permissions": [
+    "sdju.account.access"
+  ],
+  "entry": "main.js"
+}

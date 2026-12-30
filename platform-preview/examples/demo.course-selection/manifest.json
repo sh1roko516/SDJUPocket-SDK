@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "kind": "extension",
+  "id": "demo.course-selection",
+  "name": "教务选课示例",
+  "version": "1.0.0",
+  "provides": [],
+  "requires": [
+    "sdju.jwgl.session@1"
+  ],
+  "dependencies": {
+    "school.sdju": "1.0.0"
+  },
+  "permissions": [
+    "sdju.jwgl.courses.read",
+    "sdju.jwgl.enrollment.submit"
+  ],
+  "entry": "main.js"
+}
