@@ -8,10 +8,10 @@ import { build } from 'esbuild'
 
 // Only the trusted SDK itself runs here. Plugin sources stay on the compiler side.
 const sdk = await build({
-  stdin: { contents: "export * from './src/index'; export * from './src/page'; export * from './src/study'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/index'; export * from './src/page'; export * from './src/chaoxing'", resolveDir: process.cwd() },
   bundle: true, write: false, format: 'esm',
 })
-const { definePage, definePlugin, serve, ServiceError, studyRecords } = await import(
+const { definePage, definePlugin, serve, ServiceError, chaoxingRecords } = await import(
   'data:text/javascript;base64,' + Buffer.from(sdk.outputFiles[0].contents).toString('base64')
 )
 const run = { kind: 'run', settings: { pages: '20' }, capability: '', payload: '' }
@@ -72,9 +72,9 @@ const snapshot = {
 const courses = { section: 'courses', offset: 17 }
 const records = { status: 'ok', count: 19, items: [{ id: '1', name: '机电设计' }], next: 18 }
 
-test('learning sends only the section and decimal offset, preserving empty, missing and denied results', async () => {
+test('chaoxing sends a decimal offset, preserving empty, missing and denied results', async () => {
   const read = (query, exchange) => definePlugin({
-    run: async ctx => JSON.stringify(await ctx.learning.read(query)),
+    run: async ctx => JSON.stringify(await ctx.chaoxing.read(query)),
   })(run, exchange)
   for (const [query, value] of [
     [summary, snapshot], [courses, records],
@@ -82,7 +82,7 @@ test('learning sends only the section and decimal offset, preserving empty, miss
     [courses, { status: 'unavailable', count: null, items: [], next: null }],
   ]) {
     const result = await read(query, raw => {
-      assert.deepEqual(JSON.parse(raw), { op: 'learning', section: query.section, offset: String(query.offset) })
+      assert.deepEqual(JSON.parse(raw), { op: 'chaoxing', section: query.section, offset: String(query.offset) })
       return ok(JSON.stringify(value))
     })
     assert.deepEqual(JSON.parse(result), { ...query, ...value })
@@ -98,25 +98,64 @@ test('learning sends only the section and decimal offset, preserving empty, miss
   }
 })
 
-test('study service binds section and offset to the request on both sides of the call', async () => {
-  const input = { capability: 'study.records.read@1', payload: JSON.stringify(courses) }
+test('assignment options pass through the service and host without becoming reply fields', async () => {
+  const base = { section: 'assignments', offset: 0 }
+  const empty = { status: 'ok', count: 0, items: [], next: null }
+  const read = (query, response) => definePlugin({
+    run: async ctx => JSON.stringify(await ctx.chaoxing.read(query)),
+  })(run, response)
+  for (const options of [{}, { order: 'course' }, { filter: 'urgent' },
+    { order: 'deadline', filter: 'all' }, { order: 'course', filter: 'urgent' }]) {
+    const query = { ...base, ...options }
+    const result = await read(query, raw => {
+      assert.deepEqual(JSON.parse(raw), { op: 'chaoxing', ...query, offset: '0' })
+      return ok(JSON.stringify(empty))
+    })
+    assert.deepEqual(JSON.parse(result), { ...base, ...empty })
+    const call = { capability: chaoxingRecords.capability, payload: JSON.stringify(query) }
+    assert.equal(await serve(chaoxingRecords, call, input => {
+      assert.deepEqual(input, query)
+      return JSON.parse(result)
+    }), result)
+    for (const key of Object.keys(options)) {
+      await assert.rejects(read(query, () => ok(JSON.stringify({ ...empty, [key]: options[key] }))), TypeError)
+    }
+  }
+  const forbidden = () => assert.fail('invalid request reached provider')
+  for (const query of [
+    ...[summary, courses, { section: 'exams', offset: 0 }].flatMap(request =>
+      [{ ...request, order: 'deadline' }, { ...request, filter: 'all' }]),
+    { ...base, asOf: 123 }, { ...base, order: 'course', account: 'owner' }, { ...base, filter: 'urgent', offset: 1001 },
+    ...[null, '', true, 'course', 1].map(filter => ({ ...base, filter })),
+    ...[null, '', false, 'urgent', ['deadline']].map(order => ({ ...base, order })),
+  ]) {
+    await assert.rejects(read(query, forbidden), TypeError)
+    await assert.rejects(serve(chaoxingRecords, {
+      capability: chaoxingRecords.capability, payload: JSON.stringify(query),
+    }, forbidden), TypeError)
+  }
+  assert.throws(() => chaoxingRecords.request({ ...base, filter: undefined }), TypeError)
+})
+
+test('chaoxing service binds section and offset to the request on both sides of the call', async () => {
+  const input = { capability: 'chaoxing.records.read@1', payload: JSON.stringify(courses) }
   const read = value => definePlugin({
-    run: async ctx => JSON.stringify(await ctx.call(studyRecords, courses)),
+    run: async ctx => JSON.stringify(await ctx.call(chaoxingRecords, courses)),
   })(run, raw => {
     assert.deepEqual(JSON.parse(raw), { op: 'call', ...input })
     return ok(JSON.stringify(value))
   })
   const page = { ...courses, ...records }
-  assert.deepEqual(JSON.parse(await serve(studyRecords, input, () => page)), page)
+  assert.deepEqual(JSON.parse(await serve(chaoxingRecords, input, () => page)), page)
   assert.deepEqual(JSON.parse(await read(page)), page)
   for (const wrong of [{ ...summary, ...snapshot }, { ...page, offset: 16, next: 17 }, { ...page, section: 'exams' }]) {
-    await assert.rejects(serve(studyRecords, input, () => wrong), TypeError)
+    await assert.rejects(serve(chaoxingRecords, input, () => wrong), TypeError)
     await assert.rejects(read(wrong), TypeError)
   }
 })
 
-test('study counts, bounded text, item fields and page boundaries are checked without coercion', () => {
-  const reply = studyRecords.reply
+test('chaoxing counts, bounded text, item fields and page boundaries are checked without coercion', () => {
+  const reply = chaoxingRecords.reply
   const valid = { ...summary, ...snapshot }
   const page = { ...courses, ...records }
   const assignment = {
@@ -211,6 +250,28 @@ test('a page submits one frame after cleanup and never emits UI for a service ca
   await assert.rejects(definePlugin({ run: () => '' })(page(), wire), { code: 'unsupported_service' })
 })
 
+test('host clock and refresh events require full renders, ordinary buttons remain patchable', async () => {
+  const wire = () => ok(null)
+  const reject = () => assert.fail('invalid host event or frame reached the bridge')
+  for (const id of ['tick', 'refresh']) {
+    const target = '@' + id
+    const patch = { op: 'patch', state: '', changes: [{ ...button, id }] }
+    const update = definePage({ render: () => patch })
+    const render = definePage({ render: (_ctx, event) => {
+      assert.deepEqual(event, { target, value: '', state: 'previous' })
+      return initial
+    } })
+    assert.equal(await render(page(target, '', 'previous'), wire), 'rendered')
+    assert.equal(await update(page(id, '', 'previous'), wire), 'rendered')
+    await assert.rejects(update(page(target, '', 'previous'), reject), TypeError)
+    await assert.rejects(render(page(target, '1', 'previous'), reject), TypeError)
+    await assert.rejects(render(page('@other', '', 'previous'), reject), TypeError)
+    await assert.rejects(definePage({ render: () => ({
+      ...initial, sections: [{ ...section, nodes: [{ ...button, id: target }] }],
+    }) })(page(), reject), TypeError)
+  }
+})
+
 test('invalid page events and frames fail before exchange and still run cleanup', async () => {
   let cleanup = 0
   const invalid = async (frame, input = page()) => {
@@ -248,6 +309,41 @@ test('invalid page events and frames fail before exchange and still run cleanup'
   await invalid(many(3, 16, '课'.repeat(160)))
   const frame = { ...nodes(choice), state: '📖'.repeat(512) }
   assert.equal(await definePage({ render: () => frame })(page(), () => ok(null)), 'rendered')
+})
+
+test('tabs, metrics and records enforce type-specific frame and patch bounds', async () => {
+  const tabs = { id: 'tab', type: 'tabs', label: '分区', options: ['甲', '乙'], selected: 1 }
+  const metrics = { id: 'totals', type: 'metrics', label: '概览', labels: ['课'.repeat(16), '数量'], values: ['1'.repeat(24), '—'] }
+  const long = '📖'.repeat(128)
+  const record = { id: 'row', type: 'record', label: long, hint: long, detail: long, badge: long, tone: 'urgent' }
+  const send = (node, patch = false) => {
+    const frame = patch ? { op: 'patch', state: '', changes: [node] }
+      : { ...initial, sections: [{ ...section, nodes: [node] }] }
+    return definePage({ render: () => frame })(patch ? page('tab', '1', 'previous') : page(), raw => {
+      assert.deepEqual(JSON.parse(raw), frame)
+      return ok(null)
+    })
+  }
+  for (const node of [
+    tabs, { ...tabs, enabled: 0, hint: '', options: ['1', '2', '3', '4'], selected: 3 },
+    metrics, { ...metrics, labels: ['甲', '乙', '丙'], values: ['3', '4', '0'] },
+    record, { ...record, hint: '', badge: '', detail: '', tone: 'normal' }, { type: 'record', id: 'r', label: '记录' },
+  ]) {
+    assert.equal(await send(node), 'rendered')
+    assert.equal(await send(node, true), 'rendered')
+  }
+  for (const node of [
+    ...[{ selected: 2 }, { selected: '0' }, { options: ['重复', '重复'] }, { options: ['甲'] },
+      { options: ['a', 'b', 'c', 'd', 'e'] }, { options: ['x'.repeat(17), '乙'] }, { enabled: true },
+      { checked: 1 }, { hint: 'x'.repeat(161) }].map(bad => ({ ...tabs, ...bad })),
+    ...[{ labels: ['甲'], values: ['1'] }, { labels: ['甲', '乙', '丙'] }, { values: ['1'] },
+      { labels: Array(4).fill('甲'), values: Array(4).fill('1') }, { labels: ['x'.repeat(17), 'y'] },
+      { values: ['x'.repeat(25), 'a'] }, { values: ['', '1'] }, { labels: ['甲', ' 乙'] }, { values: [1, '2'] },
+      { label: 'x'.repeat(65) }, { hint: '' }, { enabled: 1 }].map(bad => ({ ...metrics, ...bad })),
+    ...['label', 'hint', 'detail', 'badge'].flatMap(key =>
+      [long + 'a', null, 'a\u202eb', 'x '].map(value => ({ ...record, [key]: value }))),
+    { ...record, enabled: 0 }, { ...record, label: '' }, { ...record, tone: 'warning' }, { ...record, tone: null },
+  ]) await assert.rejects(send(node), TypeError)
 })
 
 test('a page cannot succeed after render, cleanup or host failure', async () => {

@@ -1,11 +1,11 @@
 {
   "format": 1,
   "kind": "extension",
-  "id": "demo.chaoxing",
+  "id": "demo.chaoxing-source",
   "name": "学习通适配器示例",
   "version": "1.0.0",
   "provides": [
-    "campus.study.read@1"
+    "campus.chaoxing.read@1"
   ],
   "requires": [],
   "dependencies": {},

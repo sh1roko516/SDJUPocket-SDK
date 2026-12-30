@@ -4,11 +4,13 @@
 
 ## 学习记录
 
-Dev 41 起，格式 6 页面可提供或使用 `study.records.read@1`。学习通适配器在用户授权后读取宿主保管的课程、待交作业和考试快照。其他页面通过用户选择的服务来源读取记录。旧的 `demo.chaoxing` 仅演示依赖关系。[权限、分页与示例代码](typescript/README.md#学习记录)
+Dev 42 使用 `chaoxing.records.read@1`。学习通适配器在用户授权后读取宿主保管的课程、待交作业和考试快照。其他页面通过用户选择的服务来源读取记录，可按截止时间或课程排序，也可只看紧急作业。格式 1 的 `demo.chaoxing-page` 和 `demo.chaoxing-source` 仅演示依赖关系。[权限、分页与示例代码](typescript/README.md#学习记录)
 
 ## 原生页面
 
 Dev 39 开始支持格式 6。安装[学习清单](typescript/examples/demo.checklist)，体验勾选任务、切换筛选和重置进度。插件负责处理点击和生成页面内容，宿主负责展示原生控件。[开发指南、协议与校验规则](typescript/README.md#原生页面)
+
+Dev 42 增加 `tabs`、`metrics` 和 `record` 三种通用节点，用于切换分区、并列展示统计值和阅读长标题记录。使用这些节点的页面需要支持它们的宿主。
 
 ## 学校会话
 
@@ -23,10 +25,10 @@ Dev 38 开始支持格式 5。安装内置「上海电机学院适配器示例�
 从 SDK 仓库根目录运行下列命令。
 
 ```sh
-python -B platform-preview/plugin.py check platform-preview/examples/demo.study-page
-python -B platform-preview/plugin.py build platform-preview/examples/demo.study-page
-python -B platform-preview/plugin.py build platform-preview/examples/demo.chaoxing
-python -B platform-preview/plugin.py check dist/platform-preview/demo.study-page.sdplugin
+python -B platform-preview/plugin.py check platform-preview/examples/demo.chaoxing-page
+python -B platform-preview/plugin.py build platform-preview/examples/demo.chaoxing-page
+python -B platform-preview/plugin.py build platform-preview/examples/demo.chaoxing-source
+python -B platform-preview/plugin.py check dist/platform-preview/demo.chaoxing-page.sdplugin
 python -B -m unittest discover -s platform-preview
 ```
 
@@ -139,8 +141,8 @@ python -B platform-preview/plugin.py build platform-preview/examples/demo.person
 
 | 插件 | 声明 | 可观察的结果 |
 | --- | --- | --- |
-| [学习页面示例](examples/demo.study-page) | 需要 `campus.study.read@1` | 仅启用页面时缺少能力。启用兼容的提供者后能找到服务 |
-| [学习通适配器示例](examples/demo.chaoxing) | 提供 `campus.study.read@1` | 停用后，若无其他提供者，依赖此能力的页面将缺少服务 |
+| [学习页面示例](examples/demo.chaoxing-page) | 需要 `campus.chaoxing.read@1` | 仅启用页面时缺少能力。启用兼容的提供者后能找到服务 |
+| [学习通适配器示例](examples/demo.chaoxing-source) | 提供 `campus.chaoxing.read@1` | 停用后，若无其他提供者，依赖此能力的页面将缺少服务 |
 | [教务选课示例](examples/demo.course-selection) | 依赖 `school.sdju` 至少 1.0.0，同时需要 `sdju.jwgl.session@1` | 即使另一插件提供相同能力，也不能代替缺失的指定依赖 |
 | [上海电机学院适配器示例](examples/school.sdju) | 版本 1.0.0，提供 `sdju.jwgl.session@1` | 启用后可以同时满足选课示例的版本和能力要求 |
 

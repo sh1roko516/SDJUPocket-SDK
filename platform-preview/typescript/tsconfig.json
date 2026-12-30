@@ -12,7 +12,7 @@
     "paths": {
       "@sdjupocket/sdk": ["./src/index.ts"],
       "@sdjupocket/sdk/page": ["./src/page.ts"],
-      "@sdjupocket/sdk/study": ["./src/study.ts"]
+      "@sdjupocket/sdk/chaoxing": ["./src/chaoxing.ts"]
     }
   },
   "include": ["src", "examples"]

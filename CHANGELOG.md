@@ -2,10 +2,18 @@
 
 ## 未发布
 
+### Dev 42 学习通接口和页面节点
+
+- 学习通适配器改用 `chaoxing.account.read` 和 `ctx.chaoxing.read`。页面通过 `chaoxing.records.read` 申请访问，使用 [`@sdjupocket/sdk/chaoxing`](platform-preview/typescript/src/chaoxing.ts) 中的 `chaoxingRecords` 调用 `chaoxing.records.read@1`。构建工具按新权限核对双方清单。Dev 41 预览插件需要更新。
+- `assignments` 新增可选的 `order` 和 `filter`。宿主在分页前对未截止作业排序和筛选。分页结果的 `count` 随筛选变化，摘要显示全部待交作业数。调用方、适配器和宿主之间的消息只传声明的查询选项。
+- `PageNode` 新增 `tabs`、`metrics` 和 `record`，支持固定标签栏、并列统计及长标题记录。离线测试覆盖渲染与局部替换、字段上限、无效选项和跨分区误用。
+- `@refresh` 和 `@tick` 由宿主发送，只接受空值和完整渲染帧。普通按钮仍可使用 `refresh` 和 `tick` 标识。
+- 格式 1 的静态示例与宿主同步，`demo.chaoxing-page` 和 `demo.chaoxing-source` 通过 `campus.chaoxing.read@1` 演示依赖关系。
+
 ### 学习记录服务
 
 - Dev 41 的格式 6 页面可单独申请 `chaoxing.study.read` 提供学习记录，或单独申请 `study.read` 使用所选来源。构建与检查均核对权限、依赖、输入和服务方向。格式 1、2 继续仅作静态预览。
-- 新增 `ctx.learning.read` 和 [`@sdjupocket/sdk/study`](platform-preview/typescript/src/study.ts)。适配器读取宿主授权的快照，使用者通过 `study.records.read@1` 获取摘要与分页记录。两端核对分区、偏移、状态、字段和下一页位置，区分空列表与不可用来源。
+- 新增 `ctx.learning.read` 和 `@sdjupocket/sdk/study`。适配器读取宿主授权的快照，使用者通过 `study.records.read@1` 获取摘要与分页记录。两端核对分区、偏移、状态、字段和下一页位置，区分空列表与不可用来源。
 - TypeScript 编译器支持 `--readable` 和 `--out-dir`，可在独立组件工程内生成便于审阅的入口、清单和可复现安装包。新增权限隔离、无快照、撤权、错误响应与分页边界测试。
 
 ### 页面插件签名
