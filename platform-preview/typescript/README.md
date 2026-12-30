@@ -80,7 +80,7 @@ export const invoke = definePage({
 | `button` | 可选 `enabled` | 空字符串 |
 | `toggle` | 必填 `checked`，可选 `enabled` | 新值 `"1"` 或 `"0"` |
 | `choice` | `options` 为 2 至 4 个非空且互异的选项，`selected` 为从 0 开始的整数索引，可选 `enabled` | 新索引的十进制字符串 |
-| `tabs` | Dev 42 的紧凑选项，字段和校验同 `choice`。将它单独放在第一节，宿主会把标签栏固定在顶部 | 新索引的十进制字符串 |
+| `tabs` | Dev 42 的紧凑选项，字段和校验同 `choice`。将它单独放在标题为空的第一节，宿主会把标签栏固定在顶部 | 新索引的十进制字符串 |
 | `metrics` | Dev 42 的并列统计。`label` 用于无障碍说明，`labels` 含 2 至 3 个非空名称，每个最多 16 个码元。`values` 含相同数量的非空字符串，每个最多 24 个码元。无 `hint` 字段 | 无交互 |
 | `record` | Dev 42 的记录卡片。`label` 最多 256 个码元，`hint`、`detail`、`badge` 分别可省略或为空，均最多 256 个码元。`tone` 可选 `normal` 或 `urgent`，紧急色仅用于 `badge` 和 `detail` | 无交互 |
 
