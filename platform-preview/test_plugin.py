@@ -337,8 +337,60 @@ class SessionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             plugin.validate(files(**(SERVICE | {"permissions": ["school.query"]})))
 
+    def test_query_is_default_and_mode_is_strict(self):
+        for manifest in (QUERY, QUERY | {"format": 6, "execution": "page@1"}):
+            for row in (REQUEST, REQUEST | {"mode": "query"}):
+                self.assertEqual(plugin.validate(files(**(manifest | {"requests": [row]}))), BASE["id"])
+            for mode in ("", "QUERY", "write", "action ", None, True, 0, [], {}):
+                with self.subTest(mode=mode, version=manifest["format"]), self.assertRaisesRegex(ValueError, "mode"):
+                    plugin.validate(files(**(manifest | {"requests": [REQUEST | {"mode": mode}]})))
+
 
 PAGE = SERVICE | {"format": 6, "execution": "page@1", "requests": []}
+
+
+class ActionTest(unittest.TestCase):
+    action = REQUEST | {"mode": "action", "operation": "demo.selection.add"}
+    page = PAGE | {
+        "permissions": ["school.query", "school.action"], "dependencies": QUERY["dependencies"],
+        "requests": [REQUEST, action], "requires": [], "inputs": [], "provides": [], "samples": [],
+    }
+
+    def test_actions_share_the_request_limit_and_can_precede_queries(self):
+        actions = [self.action | {"operation": f"demo.action{i}"} for i in range(7)]
+        rows = actions + [REQUEST | {"mode": "query"}]
+        other = {"session": "demo.session@2"}
+        for valid in (self.page, self.page | {"requests": rows},
+                      self.page | {"requests": [REQUEST, self.action, self.action | other, REQUEST | other],
+                                   "permissions": ["school.action", "school.query"]}):
+            for signed in (True, False):
+                self.assertEqual(plugin.validate(files(**valid), signed=signed), BASE["id"])
+        with self.assertRaisesRegex(ValueError, "8"):
+            plugin.validate(files(**(self.page | {"requests": rows + [self.action]})))
+
+    def test_action_requires_separate_permission_and_query_in_each_session(self):
+        for change in (
+            {"permissions": ["school.query"]}, {"permissions": ["school.action"]},
+            {"requests": [REQUEST]}, {"requests": [self.action], "permissions": ["school.action"]},
+            {"requests": [REQUEST, self.action, self.action | {"session": "demo.other@1"}]},
+            {"requests": [REQUEST, REQUEST | {"mode": "action"}]},
+            {"requests": [REQUEST, self.action | {"provider": "demo.other"}],
+             "dependencies": QUERY["dependencies"] | {"demo.other": "1.0.0"}},
+            {"requests": [REQUEST, self.action | {"approved": True}]}, {"dependencies": {}},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plugin.validate(files(**(self.page | change)))
+
+    def test_action_page_cannot_use_service_contract_or_other_permissions(self):
+        for change in (
+            {"format": 5, "execution": "service@1"},
+            {"requires": BASE["requires"], "inputs": SERVICE["inputs"]},
+            {"provides": SERVICE["provides"], "samples": SERVICE["samples"]},
+            *({"permissions": [*self.page["permissions"], extra]}
+              for extra in ("local.storage", "local.events", "chaoxing.records.read", "network.request")),
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plugin.validate(files(**(self.page | change)))
 
 
 class ChaoxingTest(unittest.TestCase):

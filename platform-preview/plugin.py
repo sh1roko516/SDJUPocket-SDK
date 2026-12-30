@@ -159,14 +159,16 @@ def check_requests(manifest):
         raise ValueError("requests 必须是最多含 8 项的数组")
     if manifest["format"] == 5 and not rows:
         raise ValueError("格式 5 必须声明学校查询")
-    if ("school.query" in manifest["permissions"]) != bool(rows):
-        raise ValueError("school.query 权限须与学校查询声明一致")
     providers, operations = {}, set()
+    query_sessions, action_sessions = set(), set()
     services = manifest["requires"] + manifest["provides"]
     for row in rows:
-        if not isinstance(row, dict) or row.keys() != {"provider", "session", "operation"}:
-            raise ValueError("每项会话请求必须且只能包含 provider、session 和 operation")
+        if not isinstance(row, dict) or row.keys() - {"mode"} != {"provider", "session", "operation"}:
+            raise ValueError("每项会话请求须包含 provider、session 和 operation，仅可另填 mode")
         provider, session, operation = row["provider"], row["session"], row["operation"]
+        mode = row.get("mode", "query")
+        if mode not in ("query", "action"):
+            raise ValueError("会话请求的 mode 必须是 query 或 action")
         if not isinstance(provider, str) or provider not in manifest["dependencies"]:
             raise ValueError("会话提供者须在 dependencies 中声明")
         if not capability(session) or session in services:
@@ -178,6 +180,21 @@ def check_requests(manifest):
         if (session, operation) in operations:
             raise ValueError("会话操作重复")
         operations.add((session, operation))
+        if mode == "query":
+            query_sessions.add(session)
+        else:
+            action_sessions.add(session)
+
+    permissions = set(manifest["permissions"])
+    if ("school.query" in permissions) != bool(query_sessions):
+        raise ValueError("school.query 权限须与学校查询声明一致")
+    if ("school.action" in permissions) != bool(action_sessions):
+        raise ValueError("school.action 权限须与学校操作声明一致")
+    if action_sessions:
+        if manifest["format"] != 6 or services or permissions != {"school.query", "school.action"}:
+            raise ValueError("学校操作仅限格式 6 页面，不能使用普通服务或申请其他权限")
+        if not action_sessions.issubset(query_sessions):
+            raise ValueError("每个声明操作的学校会话都须声明同一会话的查询")
 
 
 def check_chaoxing(manifest):
@@ -260,6 +277,7 @@ def validate(files, *, signed=False):
             allowed.add("school.query")
             check_requests(manifest)
         if manifest["format"] == 6:
+            allowed.add("school.action")
             allowed.update(CHAOXING_PERMISSIONS)
         if set(manifest["permissions"]) - allowed:
             raise ValueError("服务插件包含不支持的权限")

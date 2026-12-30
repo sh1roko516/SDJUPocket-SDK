@@ -224,6 +224,42 @@ const button = { type: 'button', id: 'next', label: '下一步' }
 const section = { id: 'steps', title: '', nodes: [button] }
 const initial = { op: 'render', state: '第一步', sections: [section] }
 
+test('an action stages parameters before the frame and never sends a confirmation', async () => {
+  const calls = []
+  const session = 'sdju.jwgl.session@1'
+  const operation = 'demo.selection.add'
+  const invoke = definePage({
+    async render(ctx, event) {
+      if (event.target === button.id) {
+        assert.equal(await ctx.session.propose(session, operation, { id: 'M101' }), undefined)
+      }
+      return initial
+    },
+  })
+  const wire = raw => { calls.push(JSON.parse(raw)); return ok(null) }
+  assert.equal(await invoke(page(button.id, '', initial.state), wire), 'rendered')
+  assert.equal(await invoke(page(), wire), 'rendered')
+  assert.deepEqual(calls, [{ op: 'propose', session, operation, params: '{"id":"M101"}' }, initial, initial])
+})
+
+test('a proposal requires a null acknowledgement and propagates denial before rendering', async () => {
+  const invoke = definePage({
+    async render(ctx) {
+      await ctx.session.propose('demo.session@1', 'demo.selection.add', { id: 'M101' })
+      return initial
+    },
+  })
+  for (const [reply, code] of [
+    ['{"ok":false,"error":"revoked"}', 'revoked'], [ok('confirmed'), 'invalid_reply'],
+    [ok(false), 'invalid_reply'], ['{"ok":true}', 'invalid_reply'],
+  ]) {
+    await assert.rejects(invoke(page(button.id), raw => {
+      assert.equal(JSON.parse(raw).op, 'propose')
+      return reply
+    }), { code })
+  }
+})
+
 test('a page submits one frame after cleanup and never emits UI for a service call', async () => {
   const calls = []
   const patch = { op: 'patch', state: '完成', changes: [{ ...button, enabled: 0 }] }
