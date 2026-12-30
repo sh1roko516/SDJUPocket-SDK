@@ -251,7 +251,7 @@ function checkFrame(raw: string, requireRender: boolean) {
 }
 
 /** Pages can still answer authorized service calls. Only the top-level page receives UI events. */
-export type PageInput = Omit<Input, 'kind'> & { readonly kind: 'page' | 'call' | 'trial' }
+export type PageInput = Omit<Input, 'kind'> & { readonly kind: 'page' | 'call' | 'trial' | 'subscription' }
 export type PageInvoke = (input: PageInput, exchange: Parameters<Invoke>[1]) => Promise<string>
 
 export interface PagePlugin extends Omit<Plugin, 'run'> {
@@ -266,6 +266,7 @@ export function definePage(page: PagePlugin): PageInvoke {
       deactivate: page.deactivate,
       call: page.call,
       trial: page.trial,
+      overview: page.overview,
       async run(context) {
         const event = readEvent(input.payload)
         const frame = JSON.stringify(await page.render(context, event))
@@ -273,7 +274,9 @@ export function definePage(page: PagePlugin): PageInvoke {
         return frame
       },
     })
-    if (input.kind === 'call' || input.kind === 'trial') return service({ ...input, kind: input.kind }, exchange)
+    if (input.kind === 'call' || input.kind === 'trial' || input.kind === 'subscription') {
+      return service({ ...input, kind: input.kind }, exchange)
+    }
     if (input.kind !== 'page' || input.capability !== '') throw new ServiceError('unsupported_service')
     const frame = await service({ ...input, kind: 'run' }, exchange)
 

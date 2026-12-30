@@ -1,10 +1,13 @@
 /** TypeScript surface for the service@1 contract. No DOM, Node or native bindings. */
 import { decodeSnapshot, chaoxingRecords, type ChaoxingReply, type ChaoxingRequest } from './chaoxing'
 import { isLabel } from './text'
+import { encodeOverview, overviewCapability, readOverviewRequest, type OverviewCard, type OverviewContext, type OverviewRequest } from './overview'
+
+export type { OverviewCard, OverviewContext, OverviewRequest, OverviewRow } from './overview'
 
 export type Input = {
   readonly settings: Readonly<Record<string, string>>
-  readonly kind: 'run' | 'call' | 'trial' | 'backup'
+  readonly kind: 'run' | 'call' | 'trial' | 'backup' | 'subscription'
   readonly capability: string
   readonly payload: string
 }
@@ -20,6 +23,9 @@ export interface Service<Request, Reply> {
   readonly request: Decoder<Request>
   readonly reply: (value: unknown, request?: Request) => Reply
 }
+
+/** Opt into a side-effect-free read of an authorized provider's local snapshot. */
+export type CallOptions = { readonly cacheOnly: true }
 
 export interface Context {
   readonly settings: Input['settings']
@@ -42,14 +48,14 @@ export interface Context {
     /** Provider only. A missing authorized snapshot is distinct from an empty list. */
     read(request: ChaoxingRequest): Promise<ChaoxingReply | null>
   }
-  call<Q, R>(service: Service<Q, R>, request: NoInfer<Q>): Promise<R>
+  call<Q, R>(service: Service<Q, R>, request: NoInfer<Q>, options?: CallOptions): Promise<R>
   /** Describes the immediate page gesture. A trial never carries a gesture. */
   activation(): Promise<'none' | 'button' | 'submit' | 'trial'>
   /** Opaque cache discriminator. Does not convey a grant or guarantee freshness. */
   sourceRevision<Q, R>(service: Service<Q, R>): Promise<string>
   /** Ordered, opaque identifiers for this input. Only the candidate is visible during trial. */
   sources<Q, R>(service: Service<Q, R>): Promise<readonly string[]>
-  callSource<Q, R>(service: Service<Q, R>, source: string, request: NoInfer<Q>): Promise<R>
+  callSource<Q, R>(service: Service<Q, R>, source: string, request: NoInfer<Q>, options?: CallOptions): Promise<R>
 }
 
 export type Call = Pick<Input, 'capability' | 'payload'>
@@ -61,6 +67,8 @@ export interface Plugin {
   trial?(context: Context, capability: string): Async<string>
   /** Host-only transaction. An empty payload requests a read-only export. */
   backup?(context: BackupContext, payload: string): Async<string>
+  /** A host-requested snapshot, outside the normal plugin lifecycle. */
+  overview?(context: OverviewContext, request: OverviewRequest): Async<OverviewCard>
   deactivate?(context: Context): Async<void>
 }
 
@@ -84,6 +92,7 @@ type Trial = { readonly capability: string, called: boolean }
 
 function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial): Context {
   async function send(request: Record<string, string>): Promise<string | null> {
+    if (request.capability === overviewCapability) throw new ServiceError('unsupported_service')
     if (trial && (request.capability !== trial.capability || (request.op !== 'sources' && request.op !== 'call'))) {
       throw new ServiceError('trial_denied')
     }
@@ -99,10 +108,16 @@ function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial)
     throw new ServiceError('invalid_reply')
   }
 
-  async function call<Q, R>(service: Service<Q, R>, request: Q, source?: string): Promise<R> {
+  async function call<Q, R>(service: Service<Q, R>, request: Q, source?: string, options?: CallOptions): Promise<R> {
+    // Never silently downgrade a malformed cache-only request to a normal call.
+    if (options !== undefined && (options?.cacheOnly !== true || Object.keys(options).length !== 1)) {
+      throw new ServiceError('invalid_options')
+    }
     const query = service.request(request)
-    const message = { op: 'call', capability: service.capability, payload: encode(query) }
-    const text = await send(source === undefined ? message : { ...message, source })
+    const message: Record<string, string> = { op: 'call', capability: service.capability, payload: encode(query) }
+    if (source !== undefined) message.source = source
+    if (options !== undefined) message.cacheOnly = '1'
+    const text = await send(message)
     if (text === null) throw new ServiceError('missing_reply')
     const result = service.reply(JSON.parse(text), query)
     if (trial) trial.called = true
@@ -138,7 +153,7 @@ function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial)
         return text === null ? null : decodeSnapshot(query, text)
       },
     },
-    call: (service, request) => call(service, request),
+    call: (service, request, options) => call(service, request, undefined, options),
     async activation() {
       const kind = trial ? 'trial' : await send({ op: 'activation' })
       if (kind !== 'none' && kind !== 'button' && kind !== 'submit' && kind !== 'trial') {
@@ -160,9 +175,9 @@ function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial)
           !ids.every(isSource) || new Set(ids).size !== ids.length) throw new ServiceError('invalid_reply')
       return Object.freeze(ids)
     },
-    async callSource(service, source, request) {
+    async callSource(service, source, request, options) {
       if (!isSource(source)) throw new ServiceError('invalid_source')
-      return call(service, request, source)
+      return call(service, request, source, options)
     },
   }
 }
@@ -170,7 +185,9 @@ function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial)
 export async function serve<Q, R>(
   service: Service<Q, R>, request: Call, handler: (query: Q) => Async<R>,
 ): Promise<string> {
-  if (service.capability !== request.capability) throw new ServiceError('unsupported_service')
+  if (service.capability !== request.capability || request.capability === overviewCapability) {
+    throw new ServiceError('unsupported_service')
+  }
   const query = service.request(JSON.parse(request.payload))
   return encode(service.reply(await handler(query), query))
 }
@@ -178,6 +195,15 @@ export async function serve<Q, R>(
 /** One lifecycle per isolated invocation. A killed process cannot finish cleanup. */
 export function definePlugin(plugin: Plugin): Invoke {
   return async function invoke(input: Input, exchange: Exchange): Promise<string> {
+    if (input.kind === 'subscription' || input.capability === overviewCapability) {
+      if (input.kind !== 'subscription' || input.capability !== overviewCapability || !plugin.overview) {
+        throw new ServiceError('unsupported_service')
+      }
+      const request = readOverviewRequest(input.payload)
+      const { settings, storage, call, callSource, sources, sourceRevision } = connect(input.settings, exchange)
+      const ctx = Object.freeze({ settings, get: storage.get, call, callSource, sources, sourceRevision })
+      return encodeOverview(await plugin.overview(ctx, request))
+    }
     // A backup never runs the normal lifecycle or exposes settings and services.
     if (input.kind === 'backup' || input.capability === 'local.backup@1') {
       if (input.kind !== 'backup' || input.capability !== 'local.backup@1' ||
