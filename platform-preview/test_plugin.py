@@ -1,5 +1,8 @@
+import hashlib
+import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -353,6 +356,161 @@ class PageTest(unittest.TestCase):
         for old in (SERVICE, QUERY):
             with self.assertRaises(ValueError):
                 plugin.validate(files(**(old | {"execution": "page@1"})))
+
+    def test_unsigned_cli_still_works_without_site_packages(self):
+        cli = [sys.executable, "-B", "-I", "-S", ROOT / "plugin.py"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / plugin.package_name(BASE["id"])
+            report = subprocess.check_output([*cli, "build", STUDY, "--out-dir", tmp])
+            self.assertIn(subprocess.check_output([*cli, "check", path]), report)
+            for args in (["keygen", Path(tmp) / "dev.pem", "--no-password"], ["check", path]):
+                path.write_bytes(b"SDPAGES1" + bytes(200))
+                result = subprocess.run([*cli, *args], capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(b"pip install cryptography", result.stderr)
+                self.assertNotIn(b"Traceback", result.stderr)
+
+    def test_reject_pem_private_key_headers_in_both_sources(self):
+        for label in ("PRIVATE KEY", "ENCRYPTED PRIVATE KEY", "EC PRIVATE KEY", "RSA PRIVATE KEY"):
+            header = f"-----BEGIN {label}-----"
+            manifest = files(**PAGE, name=header)
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "manifest.json.*私钥"):
+                plugin.validate(manifest)
+            for newline in ("\n", "\r\n", r"\n", r"\r\n"):
+                script = f"/*{header}{newline}example*/".encode()
+                with self.subTest(label=label, newline=newline), self.assertRaisesRegex(ValueError, "main.js.*私钥"):
+                    plugin.validate(files(**PAGE) | {"main.js": script})
+        public = b"// PRIVATE KEY documentation\n// -----BEGIN PUBLIC KEY-----\n// -----BEGIN CERTIFICATE-----"
+        self.assertEqual(plugin.validate(files(**PAGE) | {"main.js": public}), BASE["id"])
+
+
+@unittest.skipUnless(importlib.util.find_spec("cryptography"), "signing tests require cryptography")
+class SignedPageTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="signed pages ")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.source = self.root / "source"
+        self.source.mkdir()
+        for name, data in files(**PAGE).items():
+            (self.source / name).write_bytes(data)
+        self.key = self.root / "dev.pem"
+        self.archive = self.root / plugin.package_name(BASE["id"])
+
+    def cli(self, *args, password="", status=0):
+        env = dict(os.environ, SDK_TEST_SECRET=password)
+        result = subprocess.run([sys.executable, "-B", ROOT / "plugin.py", *args], env=env, capture_output=True)
+        for secret in (b"PRIVATE KEY", password.encode()):
+            if secret:
+                self.assertNotIn(secret, result.stdout + result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertEqual(result.returncode, status, result.stderr)
+        return result.stdout
+
+    def test_encrypted_cli_round_trip_and_pin(self):
+        password = "ephemeral-test-phrase"
+        env = ("--password-env", "SDK_TEST_SECRET")
+        self.cli("keygen", self.key, *env, status=2)
+        self.assertFalse(self.key.exists())
+        output = self.cli("keygen", self.key, *env, password=password)
+        self.assertRegex(output, rb"^Signer SHA-256 [0-9a-f]{64}\r?\n$")
+        fingerprint = output.split()[-1].decode()
+        self.assertTrue(self.key.read_bytes().startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----"))
+        build = ("build", self.source, "--out-dir", self.root, "--sign-key", self.key)
+        self.cli(*build, status=2)
+        self.cli(*build, *env, password="incorrect-test-phrase", status=2)
+        self.assertFalse(self.archive.exists())
+        report = self.cli(*build, *env, password=password)
+        self.assertIn(output, report)
+        self.assertIn(hashlib.sha256(self.archive.read_bytes()).hexdigest().encode(), report)
+        check = self.cli("check", self.archive, "--signer", fingerprint)
+        self.assertEqual(check, self.cli("check", self.archive))
+        self.assertIn(check, report)
+        self.cli("check", self.archive, "--signer", "0" * 64, status=2)
+        self.cli("check", self.source, "--signer", fingerprint, status=2)
+        self.archive.write_bytes(plugin.build(self.source)[1])
+        self.cli("check", self.archive, "--signer", fingerprint, status=2)
+
+    def test_explicit_key_protection_and_no_overwrite(self):
+        self.cli("keygen", self.key, status=2)
+        self.assertFalse(self.key.exists())
+        self.cli("keygen", self.key, "--no-password")
+        if os.name == "posix":
+            self.assertEqual(self.key.stat().st_mode & 0o077, 0)
+        digest = hashlib.sha256(self.key.read_bytes()).digest()
+        self.cli("keygen", self.key, "--no-password", status=2)
+        self.assertEqual(hashlib.sha256(self.key.read_bytes()).digest(), digest)
+        self.key.rename(self.archive)
+        self.cli("build", self.source, "--sign-key", self.archive, "--out-dir", self.root, status=2)
+        self.assertEqual(hashlib.sha256(self.archive.read_bytes()).digest(), digest)
+
+    def test_reject_pem_after_newline_conversion_before_writing_package(self):
+        plugin.keygen(self.key, None)
+        lines = self.key.read_bytes().splitlines()
+        for key_eol, source_eol in ((b"\n", b"\n"), (b"\n", b"\r\n"), (b"\r\n", b"\n")):
+            with self.subTest(key_eol=key_eol, source_eol=source_eol):
+                self.key.write_bytes(key_eol.join(lines) + key_eol)
+                (self.source / "main.js").write_bytes(b"/*\n" + source_eol.join(lines) + b"\n*/")
+                self.cli("build", self.source, "--sign-key", self.key, "--out-dir", self.root, status=2)
+                self.assertFalse(self.archive.exists())
+
+    def test_wire_format_matches_public_key_and_exact_unsigned_zip(self):
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        fingerprint = plugin.keygen(self.key, None)
+        plugin_id, package = plugin.build(self.source, sign_key=self.key)
+        self.assertEqual(package[:8], b"SDPAGES1")
+        public_key = serialization.load_der_public_key(package[8:99])
+        self.assertIsInstance(public_key.curve, ec.SECP256R1)
+        self.assertEqual(fingerprint, hashlib.sha256(package[8:99]).hexdigest())
+        size = int.from_bytes(package[99:101], "big")
+        self.assertTrue(8 <= size <= 72)
+        payload = package[101 + size:]
+        self.assertEqual((plugin_id, payload), plugin.build(self.source))
+        public_key.verify(package[101:101 + size], package[:99] + payload, ec.ECDSA(hashes.SHA256()))
+        self.archive.write_bytes(package)
+        self.assertEqual(plugin.inspect_package(self.archive, signer=fingerprint), (plugin_id, package))
+
+    def test_reject_tampering_and_invalid_lengths(self):
+        plugin.keygen(self.key, None)
+        package = plugin.build(self.source, sign_key=self.key)[1]
+        end = 101 + int.from_bytes(package[99:101], "big")
+        invalid = [package[:8], package[:100], package[:end], package[:-1], package + b"extra"]
+        for offset in (0, 8, 101, end, len(package) - 1):
+            invalid.append(package[:offset] + bytes([package[offset] ^ 1]) + package[offset + 1:])
+        for size in (0, 7, 73, 256):
+            invalid.append(package[:99] + size.to_bytes(2, "big") + package[101:])
+        for i, data in enumerate(invalid):
+            self.archive.write_bytes(data)
+            with self.subTest(case=i), self.assertRaises(ValueError):
+                plugin.inspect_package(self.archive)
+        self.archive.write_bytes(package.ljust(256 * 1024 + 1))
+        with self.assertRaisesRegex(ValueError, "大小"):
+            plugin.inspect_package(self.archive)
+
+    def test_signature_does_not_replace_zip_or_manifest_validation(self):
+        plugin.keygen(self.key, None)
+        with self.assertRaisesRegex(ValueError, "page@1"):
+            plugin.build(STUDY, sign_key=self.key)
+        for payload in (plugin.pack(files()), plugin.pack(files(**QUERY)), plugin.pack(files(**PAGE)) + b"extra",
+                        plugin.pack(files(**(PAGE | {"execution": "service@1"})))):
+            self.archive.write_bytes(plugin._sign_payload(payload, self.key, None))
+            with self.assertRaises(ValueError):
+                plugin.inspect_package(self.archive)
+
+    def test_reject_other_curves_and_malformed_keys(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+
+        key = ec.generate_private_key(ec.SECP384R1())
+        self.key.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                               serialization.NoEncryption()))
+        with self.assertRaisesRegex(ValueError, "P-256"):
+            plugin.build(self.source, sign_key=self.key)
+        self.key.write_bytes(b"invalid PEM")
+        with self.assertRaisesRegex(ValueError, "PEM"):
+            plugin.build(self.source, sign_key=self.key)
 
 
 if __name__ == "__main__":

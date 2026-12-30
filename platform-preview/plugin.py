@@ -4,7 +4,9 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import re
+import stat
 import unicodedata
 import zipfile
 from pathlib import Path
@@ -12,6 +14,11 @@ from tempfile import NamedTemporaryFile
 
 
 LIMITS = {"manifest.json": 64 * 1024, "main.js": 128 * 1024}
+PACKAGE_LIMIT = 256 * 1024
+SIGNED_MAGIC = b"SDPAGES1"
+SPKI_SIZE = 91
+LENGTH_OFFSET = len(SIGNED_MAGIC) + SPKI_SIZE
+SIGNATURE_OFFSET = LENGTH_OFFSET + 2
 FIELDS = {
     "format", "kind", "id", "name", "version", "provides", "requires",
     "dependencies", "permissions", "entry",
@@ -30,6 +37,7 @@ IDENTIFIER = re.compile(r"[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+")
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2}")
 MAJOR = re.compile(r"[1-9][0-9]{0,3}")
 WINDOWS_DEVICE = re.compile(r"con|prn|aux|nul|(?:com|lpt)[0-9]")
+PRIVATE_KEY_HEADER = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
 
 
 def unique_object(pairs):
@@ -176,10 +184,13 @@ def unsigned_integer(value):
     return int(value)
 
 
-def validate(files):
+def validate(files, *, signed=False):
     for filename, limit in LIMITS.items():
         if len(files[filename]) > limit:
             raise ValueError(f"{filename} 超出 {limit // 1024} KiB")
+        # A copied PEM may use different line endings or be escaped inside JSON.
+        if PRIVATE_KEY_HEADER.search(files[filename]):
+            raise ValueError(f"{filename} 中包含 PEM 私钥起始标记，请移除后重试")
         text = files[filename].decode("utf-8")
         if text.startswith("\ufeff") or not text.strip():
             raise ValueError(f"{filename} 不可为空或带 BOM")
@@ -189,6 +200,8 @@ def validate(files):
     if (not isinstance(manifest, dict) or type(manifest.get("format")) is not int
             or manifest["format"] not in FORMAT_FIELDS):
         raise ValueError("format 必须是 1 至 6 的整数")
+    if signed and manifest["format"] != 6:
+        raise ValueError("签名仅支持格式 6 的 page@1 页面插件")
     if manifest.keys() != FORMAT_FIELDS[manifest["format"]]:
         raise ValueError("清单缺少必填字段或包含未知字段，请对照示例")
     if manifest["kind"] != "extension" or manifest["entry"] != "main.js":
@@ -256,9 +269,101 @@ def pack(files):
     return output.getvalue()
 
 
-def build(directory):
+def signing_backend():
+    # Unsigned builds and checks must work with just the Python standard library.
+    try:
+        from cryptography import exceptions
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+    except ImportError:
+        raise ValueError("签名功能需要 cryptography，请运行 python -m pip install cryptography") from None
+    return ec, hashes, serialization, exceptions
+
+
+def password_from_env(name):
+    if name is None:
+        return None
+    password = os.environ.get(name)
+    if not password:
+        raise ValueError("请通过 --password-env 指定含有非空口令的环境变量")
+    return password.encode("utf-8")
+
+
+def public_der(public_key):
+    ec, _, serialization, _ = signing_backend()
+    if not isinstance(public_key, ec.EllipticCurvePublicKey) or not isinstance(public_key.curve, ec.SECP256R1):
+        raise ValueError("签名密钥必须使用 P-256")
+    der = public_key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    if len(der) != SPKI_SIZE:
+        raise ValueError("需要未压缩的 P-256 公钥")
+    return der
+
+
+def keygen(path, password):
+    ec, _, serialization, _ = signing_backend()
+    key = ec.generate_private_key(ec.SECP256R1())
+    encryption = (serialization.NoEncryption() if password is None
+                  else serialization.BestAvailableEncryption(password))
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, encryption)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    # Exclusive creation also rejects existing symlinks. Never replace an existing key.
+    with open(path, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("私钥只能写入普通文件")
+        stream.write(pem)
+    return hashlib.sha256(public_der(key.public_key())).hexdigest()
+
+
+def _sign_payload(payload, key_path, password):
+    ec, hashes, serialization, exceptions = signing_backend()
+    pem = read_limited(key_path, 16 * 1024)
+    try:
+        key = serialization.load_pem_private_key(pem, password)
+    except (ValueError, TypeError, exceptions.UnsupportedAlgorithm):
+        raise ValueError("无法读取签名私钥，请检查 PEM 格式和口令") from None
+    if not isinstance(key, ec.EllipticCurvePrivateKey):
+        raise ValueError("签名密钥必须使用 P-256")
+    prefix = SIGNED_MAGIC + public_der(key.public_key())
+    signature = key.sign(prefix + payload, ec.ECDSA(hashes.SHA256()))
+    package = prefix + len(signature).to_bytes(2, "big") + signature + payload
+    if len(package) > PACKAGE_LIMIT:
+        raise ValueError("签名包超出 256 KiB")
+    return package
+
+
+def signer_fingerprint(package):
+    return hashlib.sha256(package[len(SIGNED_MAGIC):LENGTH_OFFSET]).hexdigest()
+
+
+def _verify_envelope(package):
+    ec, hashes, serialization, exceptions = signing_backend()
+    prefix = package[:LENGTH_OFFSET]
+    der = prefix[len(SIGNED_MAGIC):]
+    length = int.from_bytes(package[LENGTH_OFFSET:SIGNATURE_OFFSET], "big")
+    end = SIGNATURE_OFFSET + length
+    if not 8 <= length <= 72 or len(package) <= end:
+        raise ValueError("签名包不完整或签名长度无效")
+    try:
+        key = serialization.load_der_public_key(der)
+        if public_der(key) != der:
+            raise ValueError("公钥编码不规范")
+    except (ValueError, exceptions.UnsupportedAlgorithm):
+        raise ValueError("签名包中的 P-256 公钥无效") from None
+    payload = package[end:]
+    try:
+        key.verify(package[SIGNATURE_OFFSET:end], prefix + payload, ec.ECDSA(hashes.SHA256()))
+    except exceptions.InvalidSignature:
+        raise ValueError("页面插件签名验证失败") from None
+    return payload
+
+
+def build(directory, *, sign_key=None, password=None):
     files = {name: read_limited(directory / name, limit) for name, limit in LIMITS.items()}
-    return validate(files), pack(files)
+    plugin_id = validate(files, signed=sign_key is not None)
+    data = pack(files)
+    if sign_key is not None:
+        data = _sign_payload(data, sign_key, password)
+    return plugin_id, data
 
 
 def package_name(plugin_id):
@@ -267,10 +372,16 @@ def package_name(plugin_id):
     return f"{prefix}{plugin_id}.sdplugin"
 
 
-def inspect_package(path):
+def inspect_package(path, *, signer=None):
     # Only this tool's reproducible ZIP profile is accepted. Never extract to disk.
-    data = read_limited(path, sum(LIMITS.values()) + 1024)
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+    data = read_limited(path, PACKAGE_LIMIT)
+    signed = data.startswith(SIGNED_MAGIC)
+    payload = _verify_envelope(data) if signed else data
+    if signer is not None and (not signed or signer_fingerprint(data) != signer):
+        raise ValueError("未签名或签名公钥指纹与 --signer 不一致")
+    if not payload.startswith(b"PK\x03\x04"):
+        raise ValueError("无法识别插件包头，请检查 ZIP 或签名格式")
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         if archive.namelist() != list(LIMITS):
             raise ValueError("包内必须依次为 manifest.json 和 main.js")
         for item in archive.infolist():
@@ -278,9 +389,9 @@ def inspect_package(path):
                     or item.compress_size != item.file_size or item.file_size > LIMITS[item.filename]):
                 raise ValueError("请用预览工具重新打包，检查文件大小和存储方式")
         files = {name: archive.read(name) for name in LIMITS}
-    if pack(files) != data:
+    if pack(files) != payload:
         raise ValueError("包内容与可复现格式不一致")
-    return validate(files), data
+    return validate(files, signed=signed), data
 
 
 def save(output, data):
@@ -298,26 +409,46 @@ def save(output, data):
 def main():
     parser = argparse.ArgumentParser(description="检查或打包插件预览，仅读取本地文件")
     commands = parser.add_subparsers(dest="command", required=True)
-    compile_package = commands.add_parser("build", help="由源目录生成可复现的 .sdplugin")
+    key = commands.add_parser("keygen", allow_abbrev=False, help="新建页面签名私钥，输出公钥指纹")
+    key.add_argument("path", type=Path, help="新建的 PEM 私钥文件")
+    protection = key.add_mutually_exclusive_group(required=True)
+    protection.add_argument("--password-env", metavar="NAME", help="从指定环境变量读取加密口令")
+    protection.add_argument("--no-password", action="store_true", help="仅供临时测试，私钥不加密")
+    compile_package = commands.add_parser("build", help="由源目录生成 .sdplugin，格式 6 可签名")
     compile_package.add_argument("path", type=Path)
     compile_package.add_argument("--out-dir", type=Path, default=Path("dist/platform-preview"))
+    compile_package.add_argument("--sign-key", type=Path, help="使用 P-256 PEM 私钥签名")
+    compile_package.add_argument("--password-env", metavar="NAME", help="从指定环境变量读取私钥口令")
     check = commands.add_parser("check", help="检查源目录或预览工具生成的 .sdplugin")
     check.add_argument("path", type=Path)
+    check.add_argument("--signer", help="只接受此公钥指纹签名的包（64 位小写 SHA-256）")
     args = parser.parse_args()
     try:
+        if args.command == "keygen":
+            fingerprint = keygen(args.path, password_from_env(args.password_env))
+            print(f"Signer SHA-256 {fingerprint}")
+            return
         if args.command == "build":
-            plugin_id, data = build(args.path)
+            if args.password_env is not None and args.sign_key is None:
+                parser.error("--password-env 需要同时指定 --sign-key")
+            plugin_id, data = build(args.path, sign_key=args.sign_key, password=password_from_env(args.password_env))
             output = args.out_dir / package_name(plugin_id)
+            if args.sign_key is not None and output.exists() and output.samefile(args.sign_key):
+                parser.error("输出文件不能覆盖签名私钥")
             save(output, data)
             print(output)
         elif args.path.is_dir():
+            if args.signer is not None:
+                parser.error("--signer 只接受已签名的 .sdplugin 文件")
             plugin_id, data = build(args.path)
         else:
-            plugin_id, data = inspect_package(args.path)
+            plugin_id, data = inspect_package(args.path, signer=args.signer)
     except NotImplementedError:
         parser.error("不支持此 ZIP 版本或特性，请用预览工具重新打包")
     except (OSError, ValueError, RecursionError, zipfile.BadZipFile) as error:
         parser.error(str(error))
+    if data.startswith(SIGNED_MAGIC):
+        print(f"Signer SHA-256 {signer_fingerprint(data)}")
     print(f"{plugin_id}  SHA-256 {hashlib.sha256(data).hexdigest()}")
 
 
