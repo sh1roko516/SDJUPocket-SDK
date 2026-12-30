@@ -1,6 +1,6 @@
 # 插件平台预览 · 格式 1 至 6
 
-在口袋电机 Dev 中试验插件注册、能力依赖、统一设置、按服务选择来源和插件间的本地协作。已有 JavaScript 源码时只需 Python 3.10+ 标准库即可打包。打包和检查工具始终只读文件内容，不执行 `main.js`。格式 1、2 保持只读预览，格式 3 允许用户在支持该契约的 Dev 版本中主动运行纯计算。
+在口袋电机 Dev 中试验插件注册、能力依赖、统一设置、按服务选择来源和插件间的本地协作。已有 JavaScript 源码时使用 Python 3.10+ 标准库即可打包和检查未签名插件。[页面插件签名](#页面插件签名)另需 `cryptography`。打包和检查工具不执行 `main.js`。格式 1、2 保持只读预览，格式 3 允许用户在支持该契约的 Dev 版本中主动运行纯计算。
 
 ## 原生页面
 
@@ -31,6 +31,57 @@ python -B -m unittest discover -s platform-preview
 只有清单和入口文件会写入包中。`check` 接受源目录或本工具生成的包，输出插件 ID 和包的 SHA-256，方便比对两次构建。摘要只能用于内容比对，不能证明发布者身份。
 
 安装目标为开发版 `com.sh1roko.sdjupocket.dev` 的新插件平台。正式版的声明式组件继续使用 [sdk/sdplugin](../sdk/README.md)。两套工具使用相同的文件扩展名，清单格式和加载入口相互独立。
+
+## 页面插件签名
+
+Dev 40 起，格式 6 的 `page@1` 插件可以签名发布。初次安装时，请通过可信渠道取得发布者的公钥指纹并核对。包内自带公钥，任何人都可以生成自己的密钥，单独验签成功无法确认作者身份。发布同一插件的更新时，保留插件 ID，递增清单中的 `version`，沿用原私钥。
+
+### 准备密钥
+
+在 SDK 仓库根目录运行 `python -m pip install cryptography` 安装可选依赖。之后生成密钥、签名和验签均可离线进行。
+
+用密钥管理器或本地终端将非空口令设置到环境变量 `SDPAGE_PASSWORD`，再运行下方命令。参数 `--password-env` 接收的是变量名，避免把口令写进命令历史。完成签名后请清除该环境变量。
+
+```sh
+python -B platform-preview/plugin.py keygen ../page-keys/checklist.pem --password-env SDPAGE_PASSWORD
+```
+
+`keygen` 创建加密的 P-256 PKCS#8 PEM 私钥，只输出 `Signer SHA-256` 和 64 位小写公钥指纹。保管好仓库外的私钥及其备份，避免提交、分发或放进插件目录。已有文件不会被覆盖。仅在临时测试中，可以将 `keygen` 的 `--password-env SDPAGE_PASSWORD` 换成 `--no-password`，随后打包时省略 `--password-env`。
+
+打包和检查时，工具会拒绝在 `manifest.json` 或 `main.js` 里发现的完整 PEM 私钥起始标记，包括注释和字符串里的标记。切换 LF 和 CRLF 换行不会影响识别。
+
+### 打包与核对
+
+按 [TypeScript 构建指南](typescript/README.md#从源码开始)编译「学习清单」，回到 SDK 根目录。已有 `manifest.json` 与 `main.js` 时也可以直接使用自己的源目录。这里将签名包输出到单独的 `dist/signed`，保留 npm 构建的未签名包。
+
+**如果手机已安装未签名的 `demo.checklist`，签名包不能覆盖它。** 请在编译前复制示例并将清单的 `id` 改为新标识，例如 `demo.checklist-signed`。以下命令中的源目录和输出文件名也要改用新 ID。
+
+```sh
+python -B platform-preview/plugin.py build dist/typescript/demo.checklist --sign-key ../page-keys/checklist.pem --password-env SDPAGE_PASSWORD --out-dir dist/signed
+python -B platform-preview/plugin.py check dist/signed/demo.checklist.sdplugin
+```
+
+`check` 自动识别签名包，先验签，再检查内部 ZIP 和清单。输出的 `Signer SHA-256` 对应公钥，插件 ID 后的 `SHA-256` 对应整包。签名可能让相同输入生成不同的整包摘要，内部 ZIP 仍可逐字节复现。
+
+需要限定发布者时，把下方的 `FINGERPRINT` 替换为事先核实的完整公钥指纹。指定 `--signer` 后，源目录、未签名包、其他密钥签名的包都会被拒绝。普通 `check` 仍兼容未签名包。
+
+```sh
+python -B platform-preview/plugin.py check dist/signed/demo.checklist.sdplugin --signer FINGERPRINT
+```
+
+### 签名包格式
+
+扩展名仍为 `.sdplugin`，包含签名头在内的总大小上限为 256 KiB。按下表顺序拼接，内部 ZIP 沿用[包规范](#包规范)。
+
+| 起始偏移 | 长度（字节） | 内容 |
+| ---: | ---: | --- |
+| 0 | 8 | ASCII `SDPAGES1` |
+| 8 | 91 | DER 编码的 P-256 公钥 SubjectPublicKeyInfo，使用未压缩点 |
+| 99 | 2 | 无符号大端整数 N，范围 8 至 72 |
+| 101 | N | ASN.1 DER 编码的 ECDSA 签名 |
+| 101 + N | 至文件末尾 | 完整未签名 ZIP |
+
+使用 `SHA256withECDSA` 签名，输入是前 99 字节与完整 ZIP 的拼接。公钥指纹取 91 字节公钥 DER 的 SHA-256，输出小写十六进制。签名头不占用清单字段或 ZIP 条目。
 
 ## 纯计算插件
 

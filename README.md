@@ -10,6 +10,7 @@
 | 用 TypeScript 实现本地服务、跨插件调用、存储和事件 | [服务开发指南](platform-preview/typescript/README.md) · [跨插件调用示例](platform-preview/typescript/examples/demo.planner) | Dev 37 起，格式 4，`service@1` |
 | 让插件查询经用户授权的模拟教务数据 | [会话查询指南](platform-preview/typescript/README.md#学校会话查询) · [教务查询示例](platform-preview/typescript/examples/demo.enrolments) | Dev 38 起，格式 5，`school.query` |
 | 给插件添加可交互的原生页面 | [页面开发指南](platform-preview/typescript/README.md#原生页面) · [学习清单](platform-preview/typescript/examples/demo.checklist) | Dev 39 起，格式 6，`page@1` |
+| 签名发布页面插件并核对更新来源 | [密钥、签名与验签](platform-preview/README.md#页面插件签名) | Dev 40 起，格式 6 可选签名，需 Python 的 `cryptography` 包 |
 
 ## 体验插件页面
 

@@ -35,6 +35,10 @@ python -B ../plugin.py check ../../dist/platform-preview/demo.planner.sdplugin
 
 在 Dev 39 中安装[学习清单](examples/demo.checklist/main.ts)。第一次打开时进度为 0%，勾选「预习下一课」后变为 33%。选择「已完成」只显示这一项，取消勾选后会看到空列表提示。重新打开页面时恢复全部筛选，保留已完成的任务。「重置进度」会清除本轮所有完成标记。
 
+面向 Dev 40 发布签名更新时，先运行 `npm run build -- examples/demo.checklist`，再从 SDK 根目录对 `dist/typescript/demo.checklist` [签名打包并核对公钥指纹](../README.md#页面插件签名)。默认的 npm 构建仍生成未签名包。
+
+如果已安装未签名的 `demo.checklist`，同 ID 的签名包无法覆盖它。请先复制示例，将清单中的 `id` 改为新的 `demo.checklist-signed`，对副本运行构建命令，再签名打包 `dist/typescript/demo.checklist-signed`。
+
 ### 创建页面
 
 复制[学习清单的清单文件](examples/demo.checklist/manifest.json)，修改插件 ID 和名称。格式 6 使用 `"execution": "page@1"`，其余字段与[格式 5](#格式-5-清单)相同。只做本地交互时仍要写 `"requests": []`，此时不能声明 `school.query`。需要学校数据时，按格式 5 声明非空查询列表、适配器依赖和权限。服务选源、设置、普通存储和事件沿用[服务接口](#生命周期与接口)。
