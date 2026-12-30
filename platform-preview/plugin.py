@@ -137,6 +137,7 @@ def check_contributions(manifest):
             raise ValueError("设置 key 重复")
         keys.add(setting["key"])
 
+    explicit_inputs = 0
     for field, source, label, limit in (("inputs", "requires", "title", 48),
                                         ("samples", "provides", "preview", 120)):
         rows = manifest[field]
@@ -144,13 +145,25 @@ def check_contributions(manifest):
             raise ValueError(f"{field} 必须是最多 8 项的数组")
         capabilities = set()
         for row in rows:
-            if not isinstance(row, dict) or row.keys() != {"capability", label}:
-                raise ValueError(f"{field} 每项必须且只能包含 capability 和 {label}")
+            fields = {"capability", label}
+            if field == "inputs" and isinstance(row, dict) and "mode" in row:
+                if manifest["format"] not in (4, 6) or row["mode"] not in ("single", "multiple"):
+                    raise ValueError("inputs.mode 仅限格式 4 和 6，必须是 single 或 multiple")
+                explicit_inputs += 1
+                fields.add("mode")
+            if not isinstance(row, dict) or row.keys() != fields:
+                raise ValueError(f"{field} 缺少 capability、{label} 或包含未知字段")
             cap = row["capability"]
             if cap not in manifest[source] or cap in capabilities:
                 raise ValueError(f"{field} 中的能力必须已在 {source} 中声明且不可重复")
             check_label(row[label], f"{field}.{label}", limit)
             capabilities.add(cap)
+
+    if explicit_inputs:
+        if explicit_inputs != len(manifest["inputs"]):
+            raise ValueError("同一插件的 inputs 必须全部声明 mode 或全部省略")
+        if set(manifest["permissions"]) - {"local.storage"} or manifest.get("requests"):
+            raise ValueError("声明 inputs.mode 后仅可申请 local.storage，不能声明会话请求")
 
 
 def check_requests(manifest):

@@ -8,10 +8,13 @@ import { build } from 'esbuild'
 
 // Only the trusted SDK itself runs here. Plugin sources stay on the compiler side.
 const sdk = await build({
-  stdin: { contents: "export * from './src/index'; export * from './src/page'; export * from './src/chaoxing'", resolveDir: process.cwd() },
+  stdin: {
+    contents: ['index', 'page', 'chaoxing', 'schedule'].map(name => "export * from './src/" + name + "'").join(';'),
+    resolveDir: process.cwd(),
+  },
   bundle: true, write: false, format: 'esm',
 })
-const { definePage, definePlugin, serve, ServiceError, chaoxingRecords } = await import(
+const { definePage, definePlugin, serve, ServiceError, chaoxingRecords, scheduleSource, scheduleService } = await import(
   'data:text/javascript;base64,' + Buffer.from(sdk.outputFiles[0].contents).toString('base64')
 )
 const run = { kind: 'run', settings: { pages: '20' }, capability: '', payload: '' }
@@ -47,6 +50,158 @@ test('lifecycle wraps service calls, local storage and event delivery', async ()
     { op: 'poll', capability: service.capability, topic: 'read' }, { op: 'get', key: 'total' },
     { op: 'set', key: 'total', value: '20' }, { op: 'remove', key: 'temp' }, 'deactivate',
   ])
+})
+
+const ids = ['f'.repeat(64), '0'.repeat(64), 'a1'.repeat(32)]
+const trial = { ...run, kind: 'trial', capability: service.capability }
+
+test('ordered sources and targeted calls keep the default call unchanged', async () => {
+  const calls = []
+  const invoke = definePlugin({
+    async run(ctx) {
+      const list = await ctx.sources(service)
+      assert.deepEqual(list, ids)
+      assert.ok(Object.isFrozen(list))
+      assert.equal(await ctx.callSource(service, list[1], '20'), 'second')
+      return ctx.call(service, '20')
+    },
+  })
+  assert.equal(await invoke(run, raw => {
+    const msg = JSON.parse(raw)
+    calls.push(msg)
+    return ok(JSON.stringify(msg.op === 'sources' ? ids : msg.source ? 'second' : 'first'))
+  }), 'first')
+  const call = { op: 'call', capability: service.capability, payload: '"20"' }
+  assert.deepEqual(calls, [
+    { op: 'sources', capability: service.capability }, { ...call, source: ids[1] }, call,
+  ])
+})
+
+test('malformed sources and revoked calls never fall back to the first provider', async () => {
+  const list = definePlugin({ run: async ctx => JSON.stringify(await ctx.sources(service)) })
+  assert.equal(await list(run, () => ok('[]')), '[]')
+  await assert.rejects(list(run, () => ok(null)), { code: 'missing_reply' })
+  const invalid = [1, null, [], {}, 'demo.source', 'F'.repeat(64), 'a'.repeat(63), 'b'.repeat(65)]
+  for (const value of ['broken', 'null', '{}', '""', JSON.stringify([...ids, 'b'.repeat(64)]),
+    JSON.stringify([ids[0], ids[0]]), ...invalid.map(item => JSON.stringify([item]))]) {
+    await assert.rejects(list(run, () => ok(value)), { code: 'invalid_reply' })
+  }
+  const call = source => definePlugin({ run: ctx => ctx.callSource(service, source, '20') })
+  for (const source of [...invalid, undefined]) {
+    await assert.rejects(call(source)(run, assert.fail), { code: 'invalid_source' })
+  }
+  let count = 0
+  await assert.rejects(call(ids[0])(run, raw => {
+    count++
+    assert.equal(JSON.parse(raw).source, ids[0])
+    return '{"ok":false,"error":"revoked"}'
+  }), { code: 'revoked' })
+  assert.equal(count, 1)
+})
+
+test('service and page trials use one candidate, returning text after cleanup without a frame', async () => {
+  for (const define of [definePlugin, definePage]) {
+    const calls = []
+    const invoke = define({
+      run: assert.fail, render: assert.fail, call: assert.fail,
+      activate() { calls.push('activate') },
+      async trial(ctx, capability) {
+        assert.equal(capability, service.capability)
+        const [source] = await ctx.sources(service)
+        return ctx.callSource(service, source, ctx.settings.pages)
+      },
+      deactivate() { calls.push('deactivate') },
+    })
+    const summary = '📘'.repeat(60)
+    assert.equal(await invoke(trial, raw => {
+      const msg = JSON.parse(raw)
+      calls.push(msg)
+      return ok(JSON.stringify(msg.op === 'sources' ? [ids[1]] : summary))
+    }), summary)
+    assert.deepEqual(calls, [
+      'activate', { op: 'sources', capability: service.capability },
+      { op: 'call', capability: service.capability, payload: '"20"', source: ids[1] }, 'deactivate',
+    ])
+  }
+})
+
+test('trial rejects side effects, unrelated services, missing calls and invalid summaries', async () => {
+  const other = { ...service, capability: 'other.read@1' }
+  const invoke = handler => definePlugin({ trial: handler })
+  const read = ctx => ctx.call(service, '20')
+  const wire = () => ok('"试读"')
+  assert.equal(await invoke(read)(trial, wire), '试读')
+  for (const handler of [
+    ctx => ctx.storage.get('k'), ctx => ctx.storage.set('k', 'v'), ctx => ctx.storage.remove('k'),
+    ctx => ctx.events.emit('k', 'v'), ctx => ctx.events.poll(service.capability, 'k'),
+    ctx => ctx.session.query('demo.session@1', 'demo.read', {}), ctx => ctx.session.propose('x', 'y', {}),
+    ctx => ctx.chaoxing.read({ section: 'summary', offset: 0 }),
+    ctx => ctx.call(other, '20'), ctx => ctx.sources(other), ctx => ctx.callSource(other, ids[1], '20'),
+  ]) await assert.rejects(invoke(handler)(trial, assert.fail), { code: 'trial_denied' })
+  for (const capability of ['', null, 'bad@1', 'demo.bad@0', 'demo.bad@01', 'a.' + 'b'.repeat(79) + '@1']) {
+    await assert.rejects(invoke(read)({ ...trial, capability }, assert.fail), { code: 'invalid_trial' })
+  }
+  await assert.rejects(invoke(read)({ ...trial, payload: '{}' }, assert.fail), { code: 'invalid_trial' })
+  await assert.rejects(definePage({ render: assert.fail })(trial, assert.fail), { code: 'unsupported_service' })
+  await assert.rejects(invoke(() => 'static')(trial, assert.fail), { code: 'invalid_trial' })
+  for (const list of [[], ids]) {
+    await assert.rejects(invoke(ctx => ctx.sources(service))(trial, () => ok(JSON.stringify(list))), { code: 'invalid_reply' })
+  }
+  await assert.rejects(invoke(async ctx => {
+    await assert.rejects(read(ctx), assert.AssertionError)
+    return 'fake'
+  })(trial, () => ok('42')), { code: 'invalid_trial' })
+  for (const value of [null, false, 123, {}, ' ', '', ' a', 'a ', 'a\nb', 'a\u202eb', '\ud800', '📘'.repeat(60) + 'a']) {
+    await assert.rejects(invoke(async ctx => { await read(ctx); return value })(trial, wire), { code: 'invalid_trial' })
+  }
+})
+
+const course = { id: 'A', name: '电工', teacher: '', room: 'B301', day: 1, first: 1, last: 2 }
+const schedule = { term: '秋季', start: '2026-09-07', weeks: 18, week: 3, courses: [course] }
+
+test('schedule source and service bind the requested week on both sides and preserve empty weeks', async () => {
+  for (const [contract, capability] of [[scheduleSource, 'schedule.source@1'], [scheduleService, 'schedule.service@1']]) {
+    const call = { capability, payload: '{"week":3}' }
+    const read = value => definePlugin({
+      run: async ctx => JSON.stringify(await ctx.callSource(contract, ids[0], { week: 3 })),
+    })(run, raw => {
+      assert.deepEqual(JSON.parse(raw), { op: 'call', ...call, source: ids[0] })
+      return ok(JSON.stringify(value))
+    })
+    for (const value of [schedule, { ...schedule, courses: [] }]) {
+      const reply = await serve(contract, call, query => {
+        assert.deepEqual(query, { week: 3 })
+        return value
+      })
+      assert.deepEqual(JSON.parse(reply), value)
+      assert.deepEqual(JSON.parse(await read(value)), value)
+    }
+    const wrong = { ...schedule, week: 2 }
+    await assert.rejects(serve(contract, call, () => wrong), TypeError)
+    await assert.rejects(read(wrong), TypeError)
+    for (const query of [null, [], {}, { week: 3, source: 'A' },
+      ...[0, 1.2, 31, false, '1', null].map(week => ({ week }))]) {
+      await assert.rejects(serve(contract, { capability, payload: JSON.stringify(query) }, assert.fail), TypeError)
+    }
+  }
+})
+
+test('weekly schedules check Monday, labels, unique IDs, periods, counts and UTF-8 budget', () => {
+  const { reply } = scheduleSource
+  const rows = (length, extra = {}) => Array.from({ length }, (_, i) => ({ ...course, id: String(i), ...extra }))
+  const end = { id: 'x'.repeat(48), day: 7, first: 16, last: 16, teacher: '张'.repeat(48), room: '', name: '📘'.repeat(40) }
+  for (const value of [schedule, { ...schedule, start: '2016-02-29', week: 1, weeks: 1, courses: rows(20) },
+    { ...schedule, term: 'a'.repeat(48), week: 30, weeks: 30, courses: [end] }]) assert.deepEqual(reply(value), value)
+  for (const change of [
+    { week: 19 }, { week: '3' }, { weeks: 31 }, { weeks: 2 }, { weeks: 3.5 }, { term: '' }, { term: 'a'.repeat(49) },
+    ...['2026-9-07', '2026-09-08', '2025-02-31', '2026-09-07T00:00Z', 42].map(start => ({ start })),
+    { additional: 'data' }, { courses: null }, { courses: rows(21) }, { courses: [course, course] },
+    { courses: rows(20, { name: '课'.repeat(80) }) }, { courses: Array(1) },
+    ...[{ id: '' }, { id: 'a'.repeat(49) }, { name: '' }, { name: 'a'.repeat(81) }, { name: '\ud800' },
+      { teacher: null }, { teacher: '张'.repeat(49) }, { room: ' B' }, { room: 'A\nB' }, { room: 'a'.repeat(49) },
+      { day: 0 }, { day: 8 }, { day: '1' }, { first: 0 }, { first: 3 }, { last: 17 }, { last: 2.5 }, { url: '' }]
+      .map(item => ({ courses: [{ ...course, ...item }] })),
+  ]) assert.throws(() => reply({ ...schedule, ...change }), TypeError)
 })
 
 test('school queries send just the declared operation and serialized parameters', async () => {

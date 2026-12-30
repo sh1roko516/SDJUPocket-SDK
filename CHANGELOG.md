@@ -2,6 +2,13 @@
 
 ## 未发布
 
+### Dev 44 服务选源和周课表
+
+- 格式 4 的服务和格式 6 的页面可在 `inputs` 声明 `mode`。每个输入可选一个来源（`single`）或最多三个有顺序的来源（`multiple`）。同一清单须全部声明或全部省略。新模式最多申请 `local.storage`，不支持事件、学校会话和学习记录。旧清单保留原行为。
+- 新增 [`trial`、`ctx.sources` 和 `ctx.callSource`](platform-preview/typescript/README.md#选源与试读)。试读入口须成功调用目标能力的唯一候选来源，返回一行最多 120 个 UTF-16 码元的摘要。普通 `ctx.call` 使用首个已选来源。
+- 新增 [`@sdjupocket/sdk/schedule`](platform-preview/typescript/src/schedule.ts) 的 `scheduleSource` 和 `scheduleService`。请求和响应均校验周次。学期首日须为周一，每周最多 20 条不重复标识的课程，序列化响应最多 4096 个 UTF-8 字节。允许空课表。
+- 新增离线测试，覆盖清单兼容、权限组合、试读生命周期、指定来源、异常回执、日期、节次、文本与字节上限。
+
 ### Dev 43 学校操作提案
 
 - 格式 5 和 6 的 `requests` 新增可选 `mode`，省略时沿用 `query`。仅格式 6 的 `page@1` 可声明 `action`。查询与操作合计最多 8 项，同一会话内操作名不可重复，每个有操作的会话都须声明查询。
