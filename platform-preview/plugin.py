@@ -38,6 +38,8 @@ VERSION = re.compile(r"(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2}")
 MAJOR = re.compile(r"[1-9][0-9]{0,3}")
 WINDOWS_DEVICE = re.compile(r"con|prn|aux|nul|(?:com|lpt)[0-9]")
 PRIVATE_KEY_HEADER = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
+STUDY_CAPABILITY = "study.records.read@1"
+STUDY_PERMISSIONS = {"chaoxing.study.read", "study.read"}
 
 
 def unique_object(pairs):
@@ -178,6 +180,20 @@ def check_requests(manifest):
         operations.add((session, operation))
 
 
+def check_study(manifest):
+    permissions = manifest["permissions"]
+    provides, requires = manifest["provides"], manifest["requires"]
+    if not STUDY_PERMISSIONS.intersection(permissions) and STUDY_CAPABILITY not in provides + requires:
+        return
+    if manifest["format"] != 6 or manifest["dependencies"]:
+        raise ValueError("学习记录仅限格式 6 页面，且不能依赖其他插件")
+    if permissions == ["chaoxing.study.read"] and provides == [STUDY_CAPABILITY] and not requires:
+        return
+    if permissions == ["study.read"] and requires == [STUDY_CAPABILITY] and not provides:
+        return
+    raise ValueError("学习记录提供者须单独申请 chaoxing.study.read，使用者须单独申请 study.read，能力仅限 study.records.read@1")
+
+
 def unsigned_integer(value):
     if value.startswith("-"):
         raise ValueError("清单不接受带负号的整数")
@@ -222,6 +238,9 @@ def validate(files, *, signed=False):
         if not identifier(dependency) or dependency == plugin_id:
             raise ValueError("依赖标识无效或指向插件自身")
         check_version(minimum)
+    # Formats 1 and 2 only display declarations. They cannot receive a grant.
+    if manifest["format"] >= 3:
+        check_study(manifest)
     if manifest["format"] >= 2:
         check_contributions(manifest)
     if manifest["format"] >= 3 and b"\x00" in files["main.js"]:
@@ -240,6 +259,8 @@ def validate(files, *, signed=False):
         if manifest["format"] >= 5:
             allowed.add("school.query")
             check_requests(manifest)
+        if manifest["format"] == 6:
+            allowed.update(STUDY_PERMISSIONS)
         if set(manifest["permissions"]) - allowed:
             raise ValueError("服务插件包含不支持的权限")
         for field, source in (("inputs", "requires"), ("samples", "provides")):

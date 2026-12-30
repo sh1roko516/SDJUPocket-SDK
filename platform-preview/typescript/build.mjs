@@ -4,7 +4,8 @@ import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
+import { parseArgs } from 'node:util'
+import { build, transform } from 'esbuild'
 import ts from 'typescript'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -36,7 +37,7 @@ function checkTypes(entry, signature) {
   }
 }
 
-async function compile(directory) {
+async function compile(directory, options) {
   const manifest = join(directory, 'manifest.json')
   const entry = join(directory, 'main.ts')
   if (!lstatSync(manifest).isFile() || lstatSync(manifest).size > 65536 || !lstatSync(entry).isFile()) {
@@ -48,7 +49,7 @@ async function compile(directory) {
   checkTypes(entry, format === 6 ? 'PageInvoke' : 'Invoke')
   const result = await build({
     entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral',
-    target: 'es2020', minify: true, legalComments: 'none', charset: 'utf8',
+    target: 'es2020', minify: !options.readable, legalComments: 'none', charset: 'utf8',
     tsconfig: config, metafile: true, logLevel: 'silent',
   })
   const output = Object.values(result.metafile.outputs)
@@ -59,14 +60,20 @@ async function compile(directory) {
   // Validate the package before using its id as a path component.
   const stage = mkdtempSync(join(tmpdir(), 'sdplugin-'))
   try {
+    const out = options['out-dir'] && resolve(options['out-dir'])
     writeFileSync(join(stage, 'manifest.json'), bytes)
-    writeFileSync(join(stage, 'main.js'), result.outputFiles[0].contents)
-    const args = ['-B', resolve(root, '../plugin.py'), 'build', stage, '--out-dir', join(dist, 'platform-preview')]
+    // A second formatting pass strips esbuild's per-module source path comments.
+    const script = result.outputFiles[0]
+    const formatted = options.readable
+      ? (await transform(script.text, { charset: 'utf8', legalComments: 'none', target: 'es2020' })).code
+      : script.contents
+    writeFileSync(join(stage, 'main.js'), formatted)
+    const args = ['-B', resolve(root, '../plugin.py'), 'build', stage, '--out-dir', out || join(dist, 'platform-preview')]
     const packed = spawnSync(python, args, { stdio: 'inherit' })
     if (packed.error) throw packed.error
     if (packed.status !== 0) throw new Error('插件清单或产物不符合要求')
     const folder = /^(con|prn|aux|nul|(?:com|lpt)[0-9])\./.test(id) ? '_' + id : id
-    const destination = join(dist, 'typescript', folder)
+    const destination = join(out || join(dist, 'typescript'), folder)
     mkdirSync(destination, { recursive: true })
     for (const file of ['main.js', 'manifest.json']) copyFileSync(join(stage, file), join(destination, file))
   } finally {
@@ -75,9 +82,11 @@ async function compile(directory) {
 }
 
 try {
-  const args = process.argv.slice(2)
+  const { positionals: args, values } = parseArgs({
+    allowPositionals: true, options: { readable: { type: 'boolean' }, 'out-dir': { type: 'string' } },
+  })
   for (const dir of args.length ? args : ['examples/demo.library', 'examples/demo.planner', 'examples/demo.enrolments', 'examples/demo.checklist']) {
-    await compile(resolve(dir))
+    await compile(resolve(dir), values)
   }
 } catch (error) {
   console.error(error.message)

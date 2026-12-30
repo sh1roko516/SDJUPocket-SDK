@@ -11,6 +11,7 @@
 | 让插件查询经用户授权的模拟教务数据 | [会话查询指南](platform-preview/typescript/README.md#学校会话查询) · [教务查询示例](platform-preview/typescript/examples/demo.enrolments) | Dev 38 起，格式 5，`school.query` |
 | 给插件添加可交互的原生页面 | [页面开发指南](platform-preview/typescript/README.md#原生页面) · [学习清单](platform-preview/typescript/examples/demo.checklist) | Dev 39 起，格式 6，`page@1` |
 | 签名发布页面插件并核对更新来源 | [密钥、签名与验签](platform-preview/README.md#页面插件签名) | Dev 40 起，格式 6 可选签名，需 Python 的 `cryptography` 包 |
+| 为页面选择学习记录来源，分页读取课程、待交作业和考试 | [学习记录指南](platform-preview/typescript/README.md#学习记录) · [类型和校验](platform-preview/typescript/src/study.ts) | Dev 41 起，格式 6，`study.records.read@1` |
 
 ## 体验插件页面
 
