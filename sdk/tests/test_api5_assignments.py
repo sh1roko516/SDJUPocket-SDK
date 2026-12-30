@@ -43,7 +43,7 @@ class AssignmentTest(unittest.TestCase):
                 clock(f"2027-01-04T08:00:00.{digits}+08:00")
 
     def test_no_parameters_and_no_implicit_grant(self):
-        for low, high in [(1, 5), (4, 5), (5, 4), (7, 7)]:
+        for low, high in [(1, 5), (4, 5), (5, 4), (8, 8)]:
             with self.subTest(low=low), self.assertRaises(Invalid) as error:
                 project(api={"min": low, "max": high})
             self.assertEqual("INCOMPATIBLE", error.exception.code)

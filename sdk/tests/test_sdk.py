@@ -249,12 +249,13 @@ class CommandTest(unittest.TestCase):
         info = self.run_cli("info")
         self.assertEqual(PROTOCOL["sdk"], info["sdk"])
         self.assertEqual("declarative", info["kind"])
-        self.assertEqual({"min": 1, "max": 6}, info["api"])
+        self.assertEqual({"min": 1, "max": 7}, info["api"])
         self.assertEqual({
             "academic.exams": {"since": 1, "version": "1.0.0", "permission": "academic.exams.read"},
             "schedule.next": {"since": 2, "version": "1.0.0", "permission": "schedule.next.read"},
             "study.assignments": {"since": 5, "version": "1.0.0", "permission": "study.assignments.read"},
             "schedule.week": {"since": 6, "version": "1.0.0", "permission": "schedule.week.read"},
+            "academic.exams.summary": {"since": 7, "version": "1.0.0", "permission": "academic.exams.summary.read"},
         }, info["capabilities"])
         expected = {path.parent.name for path in EXAMPLES.glob("*/manifest.json")}
         self.assertCountEqual(expected | {"declarative"}, info["templates"])
@@ -263,7 +264,7 @@ class CommandTest(unittest.TestCase):
 
     def test_from_empty_directory(self):
         for name in ("declarative", "hello-world", "exam-countdown", "gpa-summary", "next-course",
-                     "campus-agenda", "study-focus", "quick-note", "assignment-focus", "week-schedule"):
+                     "campus-agenda", "study-focus", "quick-note", "assignment-focus", "week-schedule", "exam-summary"):
             with self.subTest(template=name):
                 target = "exam-card" if name == "declarative" else name
                 self.run_cli("create", target, "--template", name)
@@ -278,6 +279,10 @@ class CommandTest(unittest.TestCase):
                     self.assertEqual([], checked["permissions"])
                     self.assertEqual({}, checked["requires"])
                     self.assertEqual({"note": 1}, checked["settingsVersions"])
+                if name == "exam-summary":
+                    self.assertEqual({"min": 7, "max": 7}, checked["api"])
+                    self.assertEqual(["academic.exams.summary.read"], checked["permissions"])
+                    self.assertEqual({"count": 0, "items": []}, demo["frames"][0]["examSummary"])
                 if name == "week-schedule":
                     self.assertEqual({"min": 6, "max": 6}, checked["api"])
                     self.assertEqual("1.0.0", checked["sdkSupport"]["schedule.week"])

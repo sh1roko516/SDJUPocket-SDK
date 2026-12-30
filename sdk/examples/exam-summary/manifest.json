@@ -1,0 +1,14 @@
+{
+  "id": "community.examsummary",
+  "name": "考试摘要",
+  "source": "community.examples",
+  "version": "0.1.0",
+  "kind": "declarative",
+  "api": {"min": 7, "max": 7},
+  "requires": {"academic.exams.summary": ">=1.0.0 <2.0.0"},
+  "permissions": ["academic.exams.summary.read"],
+  "network": [],
+  "cards": [
+    {"id": "summary", "title": "考试安排", "view": "views/summary.json"}
+  ]
+}

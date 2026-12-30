@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "口袋电机声明式插件 API 1–6",
+  "title": "口袋电机声明式插件 API 1–7",
   "description": "入口为 manifest.json，视图文件入口为 #/$defs/View。离线模拟消息不放入包内。",
   "$ref": "#/$defs/Manifest",
   "x-protocol": {
-    "sdk": "0.8.0",
-    "api": 6,
+    "sdk": "0.9.0",
+    "api": 7,
     "kind": "declarative",
-    "compatibility": "各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5，整周课表至少为 6。只提高 api.max 不会开启新功能。",
+    "compatibility": "各版本均执行封闭字段校验。省略可选字段使用默认值。出现未知字段、类型、动作、必需能力或不兼容版本时拒绝整个包。按 api.min 限制功能，下一节课至少为 2，页面和页面入口至少为 3，设置和条件组件至少为 4，待交作业至少为 5，整周课表至少为 6，考试摘要至少为 7。只提高 api.max 不会开启新功能。",
     "limits": {
       "archiveBytes": 4194304,
       "expandedBytes": 8388608,
@@ -137,6 +137,25 @@
         ]
       },
       {
+        "id": "academic.exams.summary",
+        "version": "1.0.0",
+        "since": "7",
+        "status": "稳定",
+        "permission": "academic.exams.summary.read",
+        "scope": "当前账号和已授权的插件",
+        "limits": "仅由宿主展示一场或最近三场待参加考试。沿用考试卡片开关、教务数据状态和整卡跳转。插件只能定义详情字段的分组与顺序，无法读取原始记录",
+        "errors": [
+          "DEPENDENCY",
+          "INCOMPATIBLE",
+          "denied",
+          "empty",
+          "unavailable",
+          "stale",
+          "loading",
+          "refreshing"
+        ]
+      },
+      {
         "id": "Preview",
         "version": "1",
         "since": "SDK 0.1.0",
@@ -212,11 +231,19 @@
       ],
       "stale": [
         true,
-        "上次结果，更新失败。可在学习页刷新"
+        "上次结果，更新失败。可在对应服务页刷新"
       ],
       "partial": [
         true,
         "本周仅部分日期有课表缓存，可在宿主中刷新"
+      ],
+      "loading": [
+        true,
+        "正在读取教务数据，请等待本次加载完成"
+      ],
+      "refreshing": [
+        true,
+        "已显示缓存，正在更新"
       ]
     }
   },
@@ -263,16 +290,17 @@
           "type": "array",
           "items": {
             "type": "string",
-            "description": "考试、下一节课、待交作业和整周课表分别授权，须与能力和 API 下限匹配",
+            "description": "考试倒计时、下一节课、待交作业、整周课表和考试摘要分别授权，须与能力和 API 下限匹配",
             "enum": [
               "academic.exams.read",
               "schedule.next.read",
               "study.assignments.read",
-              "schedule.week.read"
+              "schedule.week.read",
+              "academic.exams.summary.read"
             ]
           },
           "minItems": 0,
-          "maxItems": 4,
+          "maxItems": 5,
           "description": "与 requires 和组件使用一一对应。声明不等于授权",
           "uniqueItems": true
         },
@@ -324,12 +352,12 @@
     },
     "Api": {
       "type": "object",
-      "description": "宿主 API 闭区间，须覆盖 1 至 6 中至少一个版本。下限不能超过上限",
+      "description": "宿主 API 闭区间，须覆盖 1 至 7 中至少一个版本。下限不能超过上限",
       "properties": {
         "min": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 6,
+          "maximum": 7,
           "description": "包含下限"
         },
         "max": {
@@ -367,6 +395,11 @@
         "schedule.week": {
           "type": "string",
           "description": "API 6 起，单个 ASCII 空格分隔，左闭右开，须覆盖 1.0.0，例如 >=1.0.0 <2.0.0",
+          "pattern": "^>=[0-9.]+ <[0-9.]+$"
+        },
+        "academic.exams.summary": {
+          "type": "string",
+          "description": "API 7 起，单个 ASCII 空格分隔，左闭右开，须覆盖 1.0.0，例如 >=1.0.0 <2.0.0",
           "pattern": "^>=[0-9.]+ <[0-9.]+$"
         }
       },
@@ -444,6 +477,9 @@
         },
         {
           "$ref": "#/$defs/ScheduleWeek"
+        },
+        {
+          "$ref": "#/$defs/ExamSummary"
         }
       ]
     },
@@ -643,7 +679,7 @@
     },
     "Preview": {
       "type": "object",
-      "description": "离线模拟器的单帧消息，仅使用合成数据。考试、下一节课、作业和整周课表结果相互独立",
+      "description": "离线模拟器的单帧消息，仅使用合成数据。各读取能力的结果相互独立",
       "properties": {
         "fixture": {
           "type": "string",
@@ -668,7 +704,13 @@
             "week-current",
             "week-empty",
             "week-partial",
-            "week-overflow"
+            "week-overflow",
+            "exam-summary-three",
+            "exam-summary-compact",
+            "exam-summary-hidden",
+            "exam-summary-pending",
+            "exam-summary-loading",
+            "exam-summary-refreshing"
           ]
         },
         "at": {
@@ -686,7 +728,7 @@
         },
         "result": {
           "type": "string",
-          "description": "取可见考试、下一节课、作业、整周课表中的首个结果，静态卡返回 ok，撤权返回 denied",
+          "description": "取可见考试倒计时、下一节课、作业、整周课表、考试摘要中的首个结果，静态卡返回 ok，撤权返回 denied",
           "enum": [
             "ok",
             "empty",
@@ -695,7 +737,9 @@
             "unavailable",
             "logged-out",
             "stale",
-            "partial"
+            "partial",
+            "loading",
+            "refreshing"
           ]
         },
         "exam": {
@@ -750,6 +794,22 @@
           "items": {
             "$ref": "#/$defs/PreviewDay"
           }
+        },
+        "examSummaryResult": {
+          "type": "string",
+          "description": "仅在展示考试摘要时提供。加载无缓存为 loading，更新中有缓存为 refreshing，更新失败有缓存为 stale",
+          "enum": [
+            "ok",
+            "empty",
+            "denied",
+            "unavailable",
+            "stale",
+            "loading",
+            "refreshing"
+          ]
+        },
+        "examSummary": {
+          "$ref": "#/$defs/PreviewExamSummary"
         }
       },
       "required": [
@@ -1208,6 +1268,104 @@
         "place",
         "start",
         "end"
+      ],
+      "additionalProperties": false
+    },
+    "ExamSummary": {
+      "type": "object",
+      "description": "API 7 起，需 academic.exams.summary.read。只能作为卡片根节点，允许页面引用。卡片不接受自定义 settings。科目名称和时间固定，地点、类型、座位号及显示场数遵循宿主设置。仅最后一个可见场次显示待参加总数。点击整张卡片由宿主打开考试安排",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "组件类型",
+          "enum": [
+            "examSummary"
+          ]
+        },
+        "details": {
+          "type": "array",
+          "description": "每个非空子数组为一行，四个字段须各出现一次。隐藏或缺失的字段不占位。整行为空则省略",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "description": "详情行",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "description": "详情字段",
+              "enum": [
+                "place",
+                "seat",
+                "type",
+                "count"
+              ]
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "required": [
+        "type",
+        "details"
+      ],
+      "additionalProperties": false
+    },
+    "PreviewExamSummary": {
+      "type": "object",
+      "description": "仅供离线模拟器预览。Android 在宿主内渲染，不向插件传递数据",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "待参加总数，含未展示的场次",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "items": {
+          "type": "array",
+          "description": "可见场次，已过滤隐藏字段",
+          "minItems": 0,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/PreviewExam"
+          }
+        }
+      },
+      "required": [
+        "count",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "PreviewExam": {
+      "type": "object",
+      "description": "合成的考试显示内容",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "考试名称"
+        },
+        "time": {
+          "type": "string",
+          "description": "考试时间或时间待公布"
+        },
+        "place": {
+          "type": "string",
+          "description": "考试地点或地点待公布"
+        },
+        "seat": {
+          "type": "string",
+          "description": "已公布的座位号"
+        },
+        "type": {
+          "type": "string",
+          "description": "考试类型"
+        }
+      },
+      "required": [
+        "title",
+        "time"
       ],
       "additionalProperties": false
     }

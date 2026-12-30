@@ -243,6 +243,79 @@ def week_frame(fixture, now):
     return ("ok" if any(day["items"] for day in week) else "empty"), week
 
 
+def exam_summary_frame(fixture, now):
+    """Model host-only options and cached states without exposing fields to plugin code."""
+    if fixture == "source-unavailable":
+        return "unavailable", None
+    if fixture == "exam-summary-loading":
+        return "loading", None
+    expanded = fixture in ("exam-summary-three", "exam-summary-compact", "exam-summary-hidden")
+    hidden = fixture == "exam-summary-hidden"
+    data = [
+        ("模拟高等数学", "2027-01-06", "示例教学楼 A101", "12", "期末考试"),
+        ("模拟大学物理", "2027-01-07", "示例教学楼 A102", "", "期末考试"),
+        ("模拟程序设计", "2027-01-08", "", "05", ""),
+        ("模拟英语", "2027-01-09", "示例教学楼 B203", "08", "笔试"),
+    ]
+    if fixture == "long-title":
+        data[0] = ("跨学科综合能力与实践课程" * 8, *data[0][1:])
+    if fixture == "cross-term":
+        data = [("新学期模拟考试", "2027-03-01", "", "", "")]
+    if fixture == "exam-summary-pending":
+        data = [("待定场次", "", "", "", "")]
+    if fixture == "exams-empty":
+        data = []
+
+    pending = []
+    for title, day, place, seat, kind in data:
+        # In progress still counts. An unpublished time stays visible.
+        start, end = ("13:00", "15:00") if fixture == "cross-term" else ("09:30", "11:00")
+        if day and now >= clock(f"{day}T{end}:00+08:00"):
+            continue
+        item = dict(title=title, time=f"{day} {start}–{end}" if day else "时间待公布")
+        if not hidden:
+            item["place"] = place or "地点待公布"
+            if kind:
+                item["type"] = kind
+            if seat and expanded:
+                item["seat"] = seat
+        pending.append(item)
+    result = {"offline": "stale", "exam-summary-refreshing": "refreshing"}.get(
+        fixture, "ok" if pending else "empty")
+    return result, dict(count=len(pending), items=pending[:3 if expanded else 1])
+
+
+def exam_summary_html(details, state):
+    result = state["examSummaryResult"]
+    if result == "denied":
+        return ""
+    if result == "loading":
+        return "<p>正在读取教务数据</p>"
+    if result == "unavailable":
+        return "<p>暂时无法读取考试安排，请稍后重试</p>"
+
+    data = state["examSummary"]
+    sep = "<br>" if state["fixture"] == "exam-summary-compact" else " · "
+    rows = [] if data["items"] else [f"<p>{EMPTY}</p>"]
+    for i, item in enumerate(data["items"]):
+        rows.append(f'<strong>{escape(item["title"])}</strong><p class="accent">{escape(item["time"])}</p>')
+        values = dict(item)
+        if "seat" in item:
+            values["seat"] = "座位号 " + item["seat"]
+        if i == len(data["items"]) - 1:
+            values["count"] = f'共 {data["count"]} 场待参加'
+        for keys in details:
+            row = sep.join(escape(values[k]) for k in keys if k in values)
+            if row:
+                rows.append(f"<p>{row}</p>")
+    if result == "refreshing":
+        rows.append("<p>更新中 · 缓存于 07:50</p>")
+    elif result == "stale":
+        rows.append("<p>更新失败 · 07:50</p>")
+    rows.append("<small>点击整张卡片打开宿主考试安排（模拟器禁用）</small>")
+    return "".join(rows)
+
+
 def visible_readers(requires, rows):
     # Stable result priority. An action may require a grant without reading or revealing any data.
     readers = (
@@ -250,6 +323,7 @@ def visible_readers(requires, rows):
         ("nextCourse", "course", course_frame),
         ("nextAssignment", "assignment", assignment_frame),
         ("scheduleWeek", "week", week_frame),
+        ("examSummary", "examSummary", exam_summary_frame),
     )
     return [(field, project) for node, field, project in readers
             if NODE_CAPABILITIES[node] in requires and any(shows(row, node) for row in rows.values())]
@@ -310,6 +384,8 @@ def render(node, resources, state, page_links=None):
         return f'<p class="accent">{escape(state.get("exam", fallback))}</p>'
     if kind == "nextCourse":
         return f'<p class="accent">{escape(state.get("course", COURSE_EMPTY))}</p>'
+    if kind == "examSummary":
+        return exam_summary_html(node["details"], state)
     if kind == "scheduleWeek":
         return week_html(state.get("week"))
     if kind == "nextAssignment":
@@ -400,7 +476,8 @@ def preview(project, fixtures, now, settings=None):
         frames.append(state)
         result = state["result"]
         if len(readers) > 1:
-            labels = {"exam": "考试", "course": "课程", "assignment": "作业", "week": "本周课表"}
+            labels = {"exam": "考试", "course": "课程", "assignment": "作业", "week": "本周课表",
+                      "examSummary": "考试摘要"}
             result = " · ".join(labels[field] + " " + state["result" if field == "exam" else field + "Result"]
                                 for field, _ in readers)
         emit(f'<h2>{i} · {fixture}</h2><p>{state["at"]} · {state["authorization"]} · {result}</p>')

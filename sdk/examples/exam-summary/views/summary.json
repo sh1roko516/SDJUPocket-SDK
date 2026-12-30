@@ -1,0 +1,7 @@
+{
+  "type": "examSummary",
+  "details": [
+    ["place", "seat"],
+    ["type", "count"]
+  ]
+}

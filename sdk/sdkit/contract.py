@@ -14,8 +14,9 @@ EXAMS = "academic.exams"
 COURSES = "schedule.next"
 ASSIGNMENTS = "study.assignments"
 WEEK = "schedule.week"
+EXAM_SUMMARY = "academic.exams.summary"
 NODE_CAPABILITIES = {"nextExam": EXAMS, "button": EXAMS, "nextCourse": COURSES,
-                     "nextAssignment": ASSIGNMENTS, "scheduleWeek": WEEK}
+                     "nextAssignment": ASSIGNMENTS, "scheduleWeek": WEEK, "examSummary": EXAM_SUMMARY}
 CAPABILITIES = {c["id"]: c for c in PROTOCOL["capabilities"] if c["id"] in NODE_CAPABILITIES.values()}
 
 
@@ -274,6 +275,16 @@ def unpack(files):
             if node["page"] not in pages:
                 raise Invalid(file, path + ".page", "只能打开本包已声明的页面", "REFERENCE")
         key = NODE_CAPABILITIES.get(node["type"])
+        if key == EXAM_SUMMARY:
+            if depth != 1:
+                raise Invalid(file, path, "考试摘要只能作为卡片根节点")
+            if fields:
+                raise Invalid(MANIFEST, f"$.cards[{i}].settings", "考试摘要沿用宿主设置，不接受自定义设置")
+            # Schema checks allowed values and non-empty lines. Enforce the cross-line permutation here.
+            tokens = [field for line in node["details"] for field in line]
+            expected = DEFS["ExamSummary"]["properties"]["details"]["items"]["items"]["enum"]
+            if sorted(tokens) != sorted(expected):
+                raise Invalid(file, path + ".details", "地点、座位、类型和总数须各出现一次")
         if key == WEEK:
             if week_seen:
                 raise Invalid(file, path, "每张卡片最多包含一个本周课表组件（含隐藏分支）", "LIMIT")
