@@ -46,6 +46,21 @@ test('lifecycle wraps service calls, local storage and event delivery', async ()
   ])
 })
 
+test('school queries send just the declared operation and serialized parameters', async () => {
+  const invoke = definePlugin({
+    run: ctx => ctx.session.query('sdju.jwgl.session@1', 'demo.enrolments.read', { term: 'spring' }),
+  })
+  const body = '{"term":"spring","courses":[]}'
+  assert.equal(await invoke(run, request => {
+    assert.deepEqual(JSON.parse(request), {
+      op: 'query', session: 'sdju.jwgl.session@1', operation: 'demo.enrolments.read', params: '{"term":"spring"}',
+    })
+    return ok(body)
+  }), body)
+  await assert.rejects(invoke(run, () => ok(null)), { code: 'missing_reply' })
+  await assert.rejects(invoke(run, () => '{"ok":false,"error":"revoked"}'), { code: 'revoked' })
+})
+
 test('provider decodes the request before emitting a receipt', async () => {
   const call = { ...run, kind: 'call', capability: service.capability, payload: '"20"' }
   const invoke = definePlugin({
@@ -83,7 +98,7 @@ function compile(path) {
 }
 
 test('examples type-check and package reproducibly', () => {
-  const output = () => ['demo.planner', 'demo.library'].map(id =>
+  const output = () => ['demo.planner', 'demo.library', 'demo.enrolments'].map(id =>
     readFileSync('../../dist/platform-preview/' + id + '.sdplugin'))
   const first = compile()
   assert.equal(first.status, 0, first.stderr)

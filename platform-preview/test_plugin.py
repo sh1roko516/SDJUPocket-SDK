@@ -293,5 +293,41 @@ class ServiceTest(unittest.TestCase):
             plugin.validate(files(**SERVICE) | {"main.js": b"//\x00"})
 
 
+REQUEST = {"provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "demo.enrolments.read"}
+QUERY = SERVICE | {"format": 5, "permissions": ["school.query"], "requests": [REQUEST],
+                   "dependencies": {"school.sdju": "1.0.0"}}
+
+
+class SessionTest(unittest.TestCase):
+    def test_declared_requests(self):
+        manifest = ROOT / "typescript" / "examples" / "demo.enrolments" / "manifest.json"
+        self.assertEqual(plugin.validate(files() | {"manifest.json": manifest.read_bytes()}), "demo.enrolments")
+        rows = [REQUEST | {"operation": f"demo.term{i}"} for i in range(8)]
+        package = files(**(QUERY | {"requests": rows, "permissions": ["school.query", "local.storage", "local.events"]}))
+        self.assertEqual(plugin.validate(package), BASE["id"])
+        with self.assertRaises(ValueError):
+            plugin.validate(files(**(QUERY | {"requests": rows + [REQUEST]})))
+
+    def test_rejects_unknown_ambiguous_or_malformed_session_requests(self):
+        other = REQUEST | {"provider": "another.adapter", "operation": "demo.other"}
+        for rows in ([], [None], None, {}, [REQUEST, REQUEST], [REQUEST, other], [{"session": REQUEST["session"]}],
+                     [REQUEST | {"url": "https://example.invalid"}], [REQUEST | {"provider": "missing.plugin"}],
+                     [REQUEST | {"provider": {}}], [REQUEST | {"operation": "read"}],
+                     [REQUEST | {"operation": "a." + "b" * 79}], [REQUEST | {"operation": "demo.Read"}],
+                     [REQUEST | {"session": "demo.session@0"}], [REQUEST | {"session": []}],
+                     [REQUEST | {"session": BASE["requires"][0]}], [REQUEST | {"session": SERVICE["provides"][0]}]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                plugin.validate(files(**(QUERY | {"requests": rows,
+                                                 "dependencies": QUERY["dependencies"] | {"another.adapter": "0.1.0"}})))
+
+    def test_school_query_requires_explicit_new_format_and_permission(self):
+        for change in ({"format": 4}, {"permissions": []}, {"execution": "compute@1"}, {"inputs": []},
+                       {"permissions": ["school.query", "school.write"]}, {"permissions": ["local.events"]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plugin.validate(files(**(QUERY | change)))
+        with self.assertRaises(ValueError):
+            plugin.validate(files(**(SERVICE | {"permissions": ["school.query"]})))
+
+
 if __name__ == "__main__":
     unittest.main()

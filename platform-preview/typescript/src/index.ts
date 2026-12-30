@@ -29,6 +29,10 @@ export interface Context {
     emit(topic: string, value: string): Promise<void>
     poll(capability: string, topic: string): Promise<string | null>
   }
+  readonly session: {
+    /** The host binds this operation to an approved school account. The caller only receives body text. */
+    query(session: string, operation: string, params: Readonly<Record<string, string>>): Promise<string>
+  }
   call<Q, R>(service: Service<Q, R>, request: Q): Promise<R>
 }
 
@@ -76,6 +80,13 @@ function connect(settings: Input['settings'], exchange: Exchange): Context {
     events: {
       async emit(topic, value) { await send({ op: 'emit', topic, value }) },
       poll: (capability, topic) => send({ op: 'poll', capability, topic }),
+    },
+    session: {
+      async query(session, operation, params) {
+        const text = await send({ op: 'query', session, operation, params: encode(params) })
+        if (text === null) throw new ServiceError('missing_reply')
+        return text
+      },
     },
     async call(service, request) {
       const payload = encode(service.request(request))

@@ -18,7 +18,10 @@ FIELDS = {
 }
 EXTENDED_FIELDS = FIELDS | {"settings", "inputs", "samples"}
 EXECUTABLE_FIELDS = EXTENDED_FIELDS | {"execution"}
-FORMAT_FIELDS = {1: FIELDS, 2: EXTENDED_FIELDS, 3: EXECUTABLE_FIELDS, 4: EXECUTABLE_FIELDS}
+FORMAT_FIELDS = {
+    1: FIELDS, 2: EXTENDED_FIELDS, 3: EXECUTABLE_FIELDS, 4: EXECUTABLE_FIELDS,
+    5: EXECUTABLE_FIELDS | {"requests"},
+}
 SETTING_KEY = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 RANGE_VALUE = re.compile(r"0|[1-9][0-9]{0,4}")
 SETTING_FIELDS = {"key", "title", "type", "default"}
@@ -42,6 +45,13 @@ def identifier(value):
     return isinstance(value, str) and len(value) <= 80 and IDENTIFIER.fullmatch(value)
 
 
+def capability(value):
+    if not isinstance(value, str):
+        return False
+    base, _, major = value.partition("@")
+    return identifier(base) and MAJOR.fullmatch(major)
+
+
 def check_version(value):
     if not isinstance(value, str) or not VERSION.fullmatch(value):
         raise ValueError("版本必须为三段整数，每段 0 到 9999，不能有前导零")
@@ -56,10 +66,8 @@ def check_list(key, values):
         if key == "permissions":
             if not identifier(item):
                 raise ValueError("权限标识无效")
-        else:
-            base, _, major = item.partition("@")
-            if not identifier(base) or not MAJOR.fullmatch(major):
-                raise ValueError(f"{key} 中的能力必须使用 名称@主版本 格式")
+        elif not capability(item):
+            raise ValueError(f"{key} 中的能力必须使用 名称@主版本 格式")
     if len(set(values)) != len(values):
         raise ValueError(f"{key} 中不允许重复项")
 
@@ -135,6 +143,29 @@ def check_contributions(manifest):
             capabilities.add(cap)
 
 
+def check_requests(manifest):
+    rows = manifest["requests"]
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 8:
+        raise ValueError("requests 必须是含 1 至 8 项的数组")
+    providers, operations = {}, set()
+    services = manifest["requires"] + manifest["provides"]
+    for row in rows:
+        if not isinstance(row, dict) or row.keys() != {"provider", "session", "operation"}:
+            raise ValueError("每项会话请求必须且只能包含 provider、session 和 operation")
+        provider, session, operation = row["provider"], row["session"], row["operation"]
+        if not isinstance(provider, str) or provider not in manifest["dependencies"]:
+            raise ValueError("会话提供者须在 dependencies 中声明")
+        if not capability(session) or session in services:
+            raise ValueError("会话能力无效或与普通服务重复")
+        if not identifier(operation):
+            raise ValueError("会话操作标识无效")
+        if providers.setdefault(session, provider) != provider:
+            raise ValueError("同一会话只能指定一个提供者")
+        if (session, operation) in operations:
+            raise ValueError("会话操作重复")
+        operations.add((session, operation))
+
+
 def unsigned_integer(value):
     if value.startswith("-"):
         raise ValueError("清单不接受带负号的整数")
@@ -153,7 +184,7 @@ def validate(files):
                           parse_int=unsigned_integer)
     if (not isinstance(manifest, dict) or type(manifest.get("format")) is not int
             or manifest["format"] not in FORMAT_FIELDS):
-        raise ValueError("format 必须是 1 至 4 的整数")
+        raise ValueError("format 必须是 1 至 5 的整数")
     if manifest.keys() != FORMAT_FIELDS[manifest["format"]]:
         raise ValueError("清单缺少必填字段或包含未知字段，请对照示例")
     if manifest["kind"] != "extension" or manifest["entry"] != "main.js":
@@ -184,14 +215,20 @@ def validate(files):
         for field in ("permissions", "dependencies", "provides", "requires", "inputs", "samples"):
             if manifest[field]:
                 raise ValueError(f"纯计算插件的 {field} 必须为空")
-    if manifest["format"] == 4:
+    if manifest["format"] >= 4:
         if manifest["execution"] != "service@1":
-            raise ValueError("格式 4 的 execution 必须是 service@1")
-        if set(manifest["permissions"]) - {"local.storage", "local.events"}:
-            raise ValueError("格式 4 只支持 local.storage 和 local.events")
+            raise ValueError("服务插件的 execution 必须是 service@1")
+        allowed = {"local.storage", "local.events"}
+        if manifest["format"] == 5:
+            if "school.query" not in manifest["permissions"]:
+                raise ValueError("格式 5 必须声明 school.query")
+            allowed.add("school.query")
+            check_requests(manifest)
+        if set(manifest["permissions"]) - allowed:
+            raise ValueError("服务插件包含不支持的权限")
         for field, source in (("inputs", "requires"), ("samples", "provides")):
             if len(manifest[field]) != len(manifest[source]):
-                raise ValueError(f"格式 4 的 {field} 必须完整覆盖 {source}")
+                raise ValueError(f"服务插件的 {field} 必须完整覆盖 {source}")
     return plugin_id
 
 
