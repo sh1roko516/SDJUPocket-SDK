@@ -44,7 +44,7 @@ async function compile(directory) {
   }
   const bytes = readFileSync(manifest)
   const { format, id } = JSON.parse(bytes.toString('utf8'))
-  if (format !== 4) throw new Error('TypeScript 服务要求格式 4')
+  if (format !== 4 && format !== 5) throw new Error('TypeScript 服务要求格式 4 或 5')
   checkTypes(entry)
   const result = await build({
     entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral',
@@ -76,7 +76,7 @@ async function compile(directory) {
 
 try {
   const args = process.argv.slice(2)
-  for (const dir of args.length ? args : ['examples/demo.library', 'examples/demo.planner']) {
+  for (const dir of args.length ? args : ['examples/demo.library', 'examples/demo.planner', 'examples/demo.enrolments']) {
     await compile(resolve(dir))
   }
 } catch (error) {

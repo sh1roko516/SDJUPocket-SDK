@@ -7,7 +7,12 @@
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.9.0，声明式 API 1–7 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
 | 在开发版试验服务选源或运行本地计算 | [插件平台预览](platform-preview/README.md) · [专注计划](platform-preview/examples/demo.focus) | 格式 1、2 只预览，格式 3 支持读取本插件设置并输出文本 |
-| 用 TypeScript 实现本地服务、跨插件调用、存储和事件 | [服务开发指南](platform-preview/typescript/README.md) · [两个独立示例](platform-preview/typescript/examples) | Dev 37，格式 4，`service@1` |
+| 用 TypeScript 实现本地服务、跨插件调用、存储和事件 | [服务开发指南](platform-preview/typescript/README.md) · [跨插件调用示例](platform-preview/typescript/examples/demo.planner) | Dev 37 起，格式 4，`service@1` |
+| 让插件查询经用户授权的模拟教务数据 | [会话查询指南](platform-preview/typescript/README.md#学校会话查询) · [教务查询示例](platform-preview/typescript/examples/demo.enrolments) | Dev 38 起，格式 5，`school.query` |
+
+## 试用学校会话查询
+
+在 Dev 38 中，安装内置的「上海电机学院适配器示例」和「教务查询」，选择一个模拟账号，再授权教务查询读取所选学期的课程。插件解析课程、计算总学分，宿主管理会话。切换账号或撤销授权后，重新查询需要再次授权。示例只使用本地虚构数据。[查看 TypeScript 实现](platform-preview/typescript/examples/demo.enrolments/main.ts)
 
 ## 让两个插件一起工作
 

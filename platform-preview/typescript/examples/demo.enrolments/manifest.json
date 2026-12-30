@@ -1,0 +1,33 @@
+{
+  "format": 5,
+  "kind": "extension",
+  "id": "demo.enrolments",
+  "name": "教务查询",
+  "version": "1.0.0",
+  "entry": "main.js",
+  "execution": "service@1",
+  "dependencies": {
+    "school.sdju": "1.0.0"
+  },
+  "permissions": ["school.query"],
+  "requests": [
+    {
+      "provider": "school.sdju",
+      "session": "sdju.jwgl.session@1",
+      "operation": "demo.enrolments.read"
+    }
+  ],
+  "settings": [
+    {
+      "key": "term",
+      "title": "查询学期",
+      "type": "choice",
+      "default": "秋季学期",
+      "options": ["秋季学期", "春季学期"]
+    }
+  ],
+  "requires": [],
+  "inputs": [],
+  "provides": [],
+  "samples": []
+}
