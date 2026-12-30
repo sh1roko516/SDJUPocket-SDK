@@ -1,6 +1,6 @@
-# 在口袋电机 Dev 开发服务插件
+# 在口袋电机 Dev 开发页面和服务插件
 
-「学习计划」负责界面输出和进度，「书目服务」负责选书。两个插件各自编译为独立的 `.sdplugin`。它们共享[书目契约](examples/books.ts)，不引用对方的实现，也不需要 Android 项目或校园账号。
+从[学习清单](#原生页面)开始制作交互式页面，或参考两个协作的服务插件。「学习计划」负责界面输出和进度，「书目服务」负责选书。两个插件各自编译为独立的 `.sdplugin`。它们共享[书目契约](examples/books.ts)，不引用对方的实现，也不需要 Android 项目或校园账号。
 
 ## 从源码开始
 
@@ -13,7 +13,7 @@ npm run build
 npm test
 ```
 
-默认在仓库的 `dist/platform-preview/` 生成 `demo.library.sdplugin`、`demo.planner.sdplugin` 和 `demo.enrolments.sdplugin`。也可单独构建一个目录。
+默认在仓库的 `dist/platform-preview/` 生成 `demo.library.sdplugin`、`demo.planner.sdplugin`、`demo.enrolments.sdplugin` 和 `demo.checklist.sdplugin`。也可单独构建一个目录。
 
 ```sh
 npm run build -- examples/demo.planner
@@ -30,6 +30,56 @@ python -B ../plugin.py check ../../dist/platform-preview/demo.planner.sdplugin
 4. 清除来源选择或停用书目服务，学习计划应无法继续。重新授权后运行，检查累计阅读量只计成功的运行。
 
 示例不访问真实图书馆，也不读取个人数据。源码位于[学习计划](examples/demo.planner/main.ts)和[书目服务](examples/demo.library/main.ts)。
+
+## 原生页面
+
+在 Dev 39 中安装[学习清单](examples/demo.checklist/main.ts)。第一次打开时进度为 0%，勾选「预习下一课」后变为 33%。选择「已完成」只显示这一项，取消勾选后会看到空列表提示。重新打开页面时恢复全部筛选，保留已完成的任务。「重置进度」会清除本轮所有完成标记。
+
+### 创建页面
+
+复制[学习清单的清单文件](examples/demo.checklist/manifest.json)，修改插件 ID 和名称。格式 6 使用 `"execution": "page@1"`，其余字段与[格式 5](#格式-5-清单)相同。只做本地交互时仍要写 `"requests": []`，此时不能声明 `school.query`。需要学校数据时，按格式 5 声明非空查询列表、适配器依赖和权限。服务选源、设置、普通存储和事件沿用[服务接口](#生命周期与接口)。
+
+这个最小示例只在页面打开期间保留开关状态，无需权限，可以将 `permissions` 设为 `[]`。
+
+```ts
+import { definePage, type PageNode } from '@sdjupocket/sdk/page'
+
+export const invoke = definePage({
+  render(_ctx, { target, value }) {
+    const toggle: PageNode = {
+      id: 'read', type: 'toggle', label: '读完第一章', checked: value === '1' ? 1 : 0,
+    }
+    if (target === 'read') return { op: 'patch', state: value, changes: [toggle] }
+    return {
+      op: 'render', state: '0',
+      sections: [{ id: 'book', title: '阅读计划', nodes: [toggle] }],
+    }
+  },
+})
+```
+
+### 点击与更新
+
+`definePage` 使用独立入口 `@sdjupocket/sdk/page`。初次打开和每次交互都在新解释器中调用 `render(ctx, event)`，可同步或异步返回一帧。`activate` 和 `deactivate` 分别在处理前后执行。提供服务时仍实现 `call`，服务调用只返回响应文本。请勿依赖全局变量跨调用保存进度。
+
+- 首次打开时，`event.state`、`event.target`、`event.value` 均为 `""`，必须返回 `{ op: 'render', state, sections }`。页面标题来自清单名称。每节为 `{ id, title, nodes }`。每页 1 至 32 节，每节 1 至 16 个节点，总计最多 96 个节点。
+- 用户操作后，`event.state` 为上一帧的状态字符串，`event.target` 为控件 ID，`event.value` 为下表中的字符串。筛选、增删或重排列表时返回完整的 `render` 帧。
+- 只替换现有节点时返回 `{ op: 'patch', state, changes }`。`changes` 为 1 至 96 个完整的新节点，每个 ID 只能出现一次，原节点的 ID 和类型都必须保留。省略可选字段时使用默认值。宿主按上一帧核对节点和交互，拒绝未知节点、禁用控件事件、重复选中和无效值。
+- `state` 是必填字符串，可用 `JSON.stringify` 序列化筛选等临时状态，最多 2048 个 UTF-8 字节。关闭后需保留的数据通过 `ctx.storage` 读写，须声明 `local.storage`。
+
+| `type` | 除通用字段外的参数 | `event.value` |
+| --- | --- | --- |
+| `text` | 无 | 无交互 |
+| `progress` | `value` 为 0 至 100 的整数 | 无交互 |
+| `button` | 可选 `enabled` | 空字符串 |
+| `toggle` | 必填 `checked`，可选 `enabled` | 新值 `"1"` 或 `"0"` |
+| `choice` | `options` 为 2 至 4 个非空且互异的选项，`selected` 为从 0 开始的整数索引，可选 `enabled` | 新索引的十进制字符串 |
+
+每个节点必须包含 `id`、`type`、`label`，可选 `hint`。`checked` 和 `enabled` 均使用数字 `0` 或 `1`，默认启用。节点和章节共用一个 ID 空间，ID 全页唯一且匹配 `[a-z][a-z0-9_-]{0,31}`。章节标题、标签、提示、单个选项的长度上限依次为 40、64、160、16 个 UTF-16 码元。标题和提示可为空字符串，显示文字不能有首尾空白。文字和状态禁止控制字符、格式字符、行分隔符、段落分隔符和孤立代理项。
+
+### 手写页面入口
+
+原生页面的 `input.kind` 为 `"page"`、`input.capability` 为空字符串，`input.payload` 为序列化的 `{ state, target, value }`。先完成存储、服务调用和清理，再用 `exchange(JSON.stringify(frame))` 发送一次页面帧。帧包含 `op` 在内最多 16384 个 UTF-8 字节。收到 `{"ok":true,"value":null}` 后立即返回字符串 `"rendered"`。使用 `definePage` 时 SDK 会完成这一步，发送失败时抛错。服务调用使用下文的[原始入口协议](#原始入口协议)。
 
 ## 学校会话查询
 
@@ -119,7 +169,7 @@ export const invoke = definePlugin({
 | `await ctx.call(contract, request)` | 向用户为该能力选定的提供者发送 JSON，请求与响应分别由 `Service<Q, R>` 的解码函数检查 |
 | `await serve(contract, request, handler)` | 在 `call` 中检查能力与请求、执行处理器，并返回经过校验的 JSON 文本 |
 | `await ctx.storage.get(key)` | 读取本插件的字符串，缺失时为 `null` |
-| `await ctx.session.query(session, operation, params)` | 经宿主授权读取响应正文，需要格式 5 和 `school.query`。参见[学校会话查询](#学校会话查询) |
+| `await ctx.session.query(session, operation, params)` | 经宿主授权读取响应正文，需要格式 5 或 6，并声明 `school.query` 和对应操作。参见[学校会话查询](#学校会话查询) |
 | `await ctx.storage.set(key, value)`、`await ctx.storage.remove(key)` | 写入或删除本插件的普通数据，需要 `local.storage`，不存凭据 |
 | `await ctx.events.emit(topic, value)` | 提供者仅在被调用期间向直接调用方发送一条事件 |
 | `await ctx.events.poll(capability, topic)` | 仅消费当前选定提供者的下一条匹配事件，空队列返回 `null` |
@@ -128,6 +178,6 @@ export const invoke = definePlugin({
 
 ### 原始入口协议
 
-使用其他构建工具时，单文件入口应导出 `async function invoke(input, exchange)`。`input` 含 `settings`、`kind`、`capability` 和 `payload`。手动运行时 `kind` 为 `run`，后两项为空字符串。被调用时 `kind` 为 `call`，后两项为完整能力名和请求文本。返回非空纯文本，遵循[计算插件的文本限制](../README.md#编写-compute1)，最多 4096 个 UTF-8 字节、32 行。
+使用其他构建工具时，单文件入口应导出 `async function invoke(input, exchange)`。`input` 含 `settings`、`kind`、`capability` 和 `payload`。格式 4、5 手动运行时 `kind` 为 `run`，后两项为空字符串。被调用时 `kind` 为 `call`，后两项为完整能力名和请求文本。返回非空纯文本，遵循[计算插件的文本限制](../README.md#编写-compute1)，最多 4096 个 UTF-8 字节、32 行。
 
-`exchange` 在隔离工作线程上按次交换 JSON 字符串。请求对象用 `op` 指定操作，剩余字段严格对应上表，包括 `query(session, operation, params)`、`call(capability, payload)`、`get(key)`、`set(key, value)`、`remove(key)`、`emit(topic, value)`、`poll(capability, topic)`。成功结果为 `{ok: true, value: string | null}`，失败结果为 `{ok: false, error: string}`。单条请求或响应不超过 16384 个 UTF-8 字节。`payload`、存储值和事件值各不超过 2048 个 UTF-8 字节。SDK 将接口包装为 Promise，跨插件调用依然有预算，应显式等待每个操作，不依赖并行调度。
+`exchange` 在隔离工作线程上按次交换 JSON 字符串。请求对象用 `op` 指定操作，剩余字段严格对应上表，包括 `query(session, operation, params)`、`call(capability, payload)`、`get(key)`、`set(key, value)`、`remove(key)`、`emit(topic, value)`、`poll(capability, topic)`。成功结果为 `{ok: true, value: string | null}`，失败结果为 `{ok: false, error: string}`。单条请求或响应不超过 16384 个 UTF-8 字节。服务调用的 `payload`、存储值和事件值各不超过 2048 个 UTF-8 字节。SDK 将接口包装为 Promise，跨插件调用依然有预算，应显式等待每个操作，不依赖并行调度。

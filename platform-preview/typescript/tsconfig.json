@@ -9,7 +9,10 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "types": [],
-    "paths": { "@sdjupocket/sdk": ["./src/index.ts"] }
+    "paths": {
+      "@sdjupocket/sdk": ["./src/index.ts"],
+      "@sdjupocket/sdk/page": ["./src/page.ts"]
+    }
   },
   "include": ["src", "examples"]
 }

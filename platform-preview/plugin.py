@@ -20,7 +20,7 @@ EXTENDED_FIELDS = FIELDS | {"settings", "inputs", "samples"}
 EXECUTABLE_FIELDS = EXTENDED_FIELDS | {"execution"}
 FORMAT_FIELDS = {
     1: FIELDS, 2: EXTENDED_FIELDS, 3: EXECUTABLE_FIELDS, 4: EXECUTABLE_FIELDS,
-    5: EXECUTABLE_FIELDS | {"requests"},
+    5: EXECUTABLE_FIELDS | {"requests"}, 6: EXECUTABLE_FIELDS | {"requests"},
 }
 SETTING_KEY = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 RANGE_VALUE = re.compile(r"0|[1-9][0-9]{0,4}")
@@ -145,8 +145,12 @@ def check_contributions(manifest):
 
 def check_requests(manifest):
     rows = manifest["requests"]
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 8:
-        raise ValueError("requests 必须是含 1 至 8 项的数组")
+    if not isinstance(rows, list) or len(rows) > 8:
+        raise ValueError("requests 必须是最多含 8 项的数组")
+    if manifest["format"] == 5 and not rows:
+        raise ValueError("格式 5 必须声明学校查询")
+    if ("school.query" in manifest["permissions"]) != bool(rows):
+        raise ValueError("school.query 权限须与学校查询声明一致")
     providers, operations = {}, set()
     services = manifest["requires"] + manifest["provides"]
     for row in rows:
@@ -184,7 +188,7 @@ def validate(files):
                           parse_int=unsigned_integer)
     if (not isinstance(manifest, dict) or type(manifest.get("format")) is not int
             or manifest["format"] not in FORMAT_FIELDS):
-        raise ValueError("format 必须是 1 至 5 的整数")
+        raise ValueError("format 必须是 1 至 6 的整数")
     if manifest.keys() != FORMAT_FIELDS[manifest["format"]]:
         raise ValueError("清单缺少必填字段或包含未知字段，请对照示例")
     if manifest["kind"] != "extension" or manifest["entry"] != "main.js":
@@ -216,12 +220,11 @@ def validate(files):
             if manifest[field]:
                 raise ValueError(f"纯计算插件的 {field} 必须为空")
     if manifest["format"] >= 4:
-        if manifest["execution"] != "service@1":
-            raise ValueError("服务插件的 execution 必须是 service@1")
+        contract = "page@1" if manifest["format"] == 6 else "service@1"
+        if manifest["execution"] != contract:
+            raise ValueError(f"格式 {manifest['format']} 的 execution 必须是 {contract}")
         allowed = {"local.storage", "local.events"}
-        if manifest["format"] == 5:
-            if "school.query" not in manifest["permissions"]:
-                raise ValueError("格式 5 必须声明 school.query")
+        if manifest["format"] >= 5:
             allowed.add("school.query")
             check_requests(manifest)
         if set(manifest["permissions"]) - allowed:

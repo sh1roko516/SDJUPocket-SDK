@@ -1,0 +1,17 @@
+{
+  "format": 6,
+  "kind": "extension",
+  "id": "demo.checklist",
+  "name": "学习清单",
+  "version": "1.0.0",
+  "entry": "main.js",
+  "execution": "page@1",
+  "dependencies": {},
+  "permissions": ["local.storage"],
+  "requests": [],
+  "settings": [],
+  "inputs": [],
+  "samples": [],
+  "requires": [],
+  "provides": []
+}

@@ -329,5 +329,31 @@ class SessionTest(unittest.TestCase):
             plugin.validate(files(**(SERVICE | {"permissions": ["school.query"]})))
 
 
+PAGE = SERVICE | {"format": 6, "execution": "page@1", "requests": []}
+
+
+class PageTest(unittest.TestCase):
+    def test_native_page_with_or_without_school_data(self):
+        manifest = ROOT / "typescript" / "examples" / "demo.checklist" / "manifest.json"
+        self.assertEqual(plugin.validate(files() | {"manifest.json": manifest.read_bytes()}), "demo.checklist")
+        for valid in (PAGE, PAGE | {"permissions": []}, QUERY | {"format": 6, "execution": "page@1"}):
+            self.assertEqual(plugin.validate(files(**valid)), BASE["id"])
+
+    def test_native_page_cannot_bypass_permissions_or_mislabel_execution(self):
+        for change in ({"execution": "service@1"}, {"execution": "page@2"}, {"format": 6.0},
+                       {"format": 5}, {"inputs": []}, {"samples": []}, {"requests": {}},
+                       {"requests": [REQUEST], "dependencies": QUERY["dependencies"]},
+                       {"permissions": ["school.query"]}, {"permissions": ["network.request"]},
+                       {"requests": [REQUEST, REQUEST], "permissions": ["school.query"],
+                        "dependencies": QUERY["dependencies"]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plugin.validate(files(**(PAGE | change)))
+        with self.assertRaises(ValueError):
+            plugin.validate(files(**{k: v for k, v in PAGE.items() if k != "requests"}))
+        for old in (SERVICE, QUERY):
+            with self.assertRaises(ValueError):
+                plugin.validate(files(**(old | {"execution": "page@1"})))
+
+
 if __name__ == "__main__":
     unittest.main()

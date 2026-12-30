@@ -12,11 +12,11 @@ const config = join(root, 'tsconfig.json')
 const dist = resolve(root, '../../dist')
 const python = process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3')
 
-function checkTypes(entry) {
+function checkTypes(entry, signature) {
   const { options, errors } = ts.parseJsonConfigFileContent(
     JSON.parse(readFileSync(config, 'utf8')), ts.sys, root,
   )
-  const sdk = join(root, 'src/index.ts')
+  const sdk = join(root, signature === 'PageInvoke' ? 'src/page.ts' : 'src/index.ts')
   const program = ts.createProgram([entry, sdk], options)
   const diagnostics = [...errors, ...ts.getPreEmitDiagnostics(program)]
   if (diagnostics.length) {
@@ -29,10 +29,10 @@ function checkTypes(entry) {
   const symbol = checker.getSymbolAtLocation(file)
   const fn = symbol && checker.getExportsOfModule(symbol).find(item => item.name === 'invoke')
   const api = checker.getSymbolAtLocation(program.getSourceFile(sdk))
-  const contract = checker.getExportsOfModule(api).find(item => item.name === 'Invoke')
+  const contract = checker.getExportsOfModule(api).find(item => item.name === signature)
   const type = fn && checker.getTypeOfSymbolAtLocation(fn, file)
   if (!type?.getCallSignatures().length || !checker.isTypeAssignableTo(type, checker.getDeclaredTypeOfSymbol(contract))) {
-    throw new Error('main.ts 必须导出符合 Invoke 的 invoke 函数')
+    throw new Error(`main.ts 必须导出符合 ${signature} 的 invoke 函数`)
   }
 }
 
@@ -44,8 +44,8 @@ async function compile(directory) {
   }
   const bytes = readFileSync(manifest)
   const { format, id } = JSON.parse(bytes.toString('utf8'))
-  if (format !== 4 && format !== 5) throw new Error('TypeScript 服务要求格式 4 或 5')
-  checkTypes(entry)
+  if (![4, 5, 6].includes(format)) throw new Error('TypeScript 插件要求格式 4、5 或 6')
+  checkTypes(entry, format === 6 ? 'PageInvoke' : 'Invoke')
   const result = await build({
     entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral',
     target: 'es2020', minify: true, legalComments: 'none', charset: 'utf8',
@@ -76,7 +76,7 @@ async function compile(directory) {
 
 try {
   const args = process.argv.slice(2)
-  for (const dir of args.length ? args : ['examples/demo.library', 'examples/demo.planner', 'examples/demo.enrolments']) {
+  for (const dir of args.length ? args : ['examples/demo.library', 'examples/demo.planner', 'examples/demo.enrolments', 'examples/demo.checklist']) {
     await compile(resolve(dir))
   }
 } catch (error) {
