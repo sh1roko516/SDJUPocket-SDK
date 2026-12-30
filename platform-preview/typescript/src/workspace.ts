@@ -1,5 +1,5 @@
 import type { Service } from './index'
-import { validCourseTime, scheduleService, type ScheduleCourse, type ScheduleReply } from './schedule'
+import { MAX_WEEKLY_COURSES, validCourseTime, scheduleService, type ScheduleCourse, type ScheduleReply } from './schedule'
 
 export type CourseFields = Omit<ScheduleCourse, 'id' | 'startTime' | 'endTime'>
 export type RuleKind = 'add' | 'edit' | 'editAll' | 'hide' | 'hideAll'
@@ -183,8 +183,8 @@ function reply(value: unknown, query?: WorkspaceRequest): WorkspaceReply {
       for (const row of counts) {
         if (row === null) continue
         check(Array.isArray(row) && row.length === 7)
-        for (const day of row) integer(day, 20, 0)
-        check(row.reduce((x, y) => x + y, 0) <= 20)
+        for (const day of row) integer(day, MAX_WEEKLY_COURSES, 0)
+        check(row.reduce((x, y) => x + y, 0) <= MAX_WEEKLY_COURSES)
       }
     } else {
       check(data?.op === 'rules')

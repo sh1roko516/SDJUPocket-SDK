@@ -4,7 +4,7 @@ import { isLabel } from './text'
 
 export type Input = {
   readonly settings: Readonly<Record<string, string>>
-  readonly kind: 'run' | 'call' | 'trial'
+  readonly kind: 'run' | 'call' | 'trial' | 'backup'
   readonly capability: string
   readonly payload: string
 }
@@ -53,11 +53,14 @@ export interface Context {
 }
 
 export type Call = Pick<Input, 'capability' | 'payload'>
+export type BackupContext = Pick<Context, 'storage'>
 export interface Plugin {
   activate?(context: Context): Async<void>
   run(context: Context): Async<string>
   call?(context: Context, request: Call): Async<string>
   trial?(context: Context, capability: string): Async<string>
+  /** Host-only transaction. An empty payload requests a read-only export. */
+  backup?(context: BackupContext, payload: string): Async<string>
   deactivate?(context: Context): Async<void>
 }
 
@@ -175,6 +178,14 @@ export async function serve<Q, R>(
 /** One lifecycle per isolated invocation. A killed process cannot finish cleanup. */
 export function definePlugin(plugin: Plugin): Invoke {
   return async function invoke(input: Input, exchange: Exchange): Promise<string> {
+    // A backup never runs the normal lifecycle or exposes settings and services.
+    if (input.kind === 'backup' || input.capability === 'local.backup@1') {
+      if (input.kind !== 'backup' || input.capability !== 'local.backup@1' ||
+          typeof input.payload !== 'string' || !plugin.backup) throw new ServiceError('unsupported_service')
+      const { storage } = connect({}, exchange)
+      const deny = async () => { throw new ServiceError('read_only') }
+      return plugin.backup({ storage: input.payload ? storage : { get: storage.get, set: deny, remove: deny } }, input.payload)
+    }
     const trial = input.kind === 'trial' ? { capability: input.capability, called: false } : undefined
     if (trial && (input.payload !== '' || typeof trial.capability !== 'string' || trial.capability.indexOf('@') > 80 ||
         !/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+@[1-9][0-9]{0,3}$/.test(trial.capability))) {
