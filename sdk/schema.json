@@ -124,7 +124,7 @@
         "since": "6",
         "status": "稳定",
         "permission": "schedule.week.read",
-        "scope": "当前账号、学校与插件单独授权",
+        "scope": "按账号和插件单独授权，仅显示当前学校的课表",
         "limits": "scheduleWeek 只显示校区本周一至周日的本地课表，每天最多 16 节，每卡最多一个节点（含隐藏分支）。无教师、备注、标识、原始记录、联网或跳转。撤权时停用插件",
         "errors": [
           "DEPENDENCY",

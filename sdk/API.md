@@ -16,7 +16,7 @@ SDK 0.7.0 · 由 `sdplugin generate` 从 [schema.json](schema.json) 生成。
 | schedule.next 1.0.0 | 2 | 稳定 | schedule.next.read | 当前账号与插件授权。nextCourse 仅显示本地课表中下一节课的课程名和开始时间，无教师、地点、原始记录、联网或导航。撤权时停用插件并隐藏其卡片 | DEPENDENCY, INCOMPATIBLE, denied, empty |
 | pages 1 | 3 | 稳定 | 无新权限 | 本插件内的页面和概览入口。每包 1–4 个页面，每页按顺序复用 1–8 张不同卡片。页面中的卡片不可含 openPage。授权与停用对整个包生效 | FIELD, INCOMPATIBLE, REFERENCE, LIMIT |
 | study.assignments 1.0.0 | 5 | 稳定 | study.assignments.read | 当前账号与插件授权。nextAssignment 仅展示待交数量和最早截止的一份作业摘要。无原始列表、正文、链接、跳转或提交。撤权时停用整个插件 | DEPENDENCY, INCOMPATIBLE, denied, offline, unavailable, empty, logged-out, stale |
-| schedule.week 1.0.0 | 6 | 稳定 | schedule.week.read | 当前账号、学校与插件单独授权。scheduleWeek 只显示校区本周一至周日的本地课表，每天最多 16 节，每卡最多一个节点（含隐藏分支）。无教师、备注、标识、原始记录、联网或跳转。撤权时停用插件 | DEPENDENCY, INCOMPATIBLE, denied, unavailable, empty, partial, LIMIT |
+| schedule.week 1.0.0 | 6 | 稳定 | schedule.week.read | 按账号和插件单独授权，仅显示当前学校的课表。scheduleWeek 只显示校区本周一至周日的本地课表，每天最多 16 节，每卡最多一个节点（含隐藏分支）。无教师、备注、标识、原始记录、联网或跳转。撤权时停用插件 | DEPENDENCY, INCOMPATIBLE, denied, unavailable, empty, partial, LIMIT |
 | Preview 1 | SDK 0.1.0 | 实验 | 无账号，纯合成数据 | 本地离线预览。按给定时钟重放至多 16 帧，无宿主消息接口。支持状态独立于授权状态 | denied, offline, unavailable, empty, logged-out, stale, partial |
 
 当前不支持以下能力。

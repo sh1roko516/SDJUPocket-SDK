@@ -17,7 +17,7 @@
 | `settings` | API 4。配置只在本卡片生效。开关和单选决定子树是否显示，文本只能作为普通文案。宿主在决定读取和链接前先计算可见内容 | [学习便签](examples/study-focus)、[SDK 配置检查](tests/test_api4_settings.py)、PluginSettingsTest、PluginSurfaceTest |
 | `study.assignments` 1.0.0 | API 5 起，需要 `study.assignments.read`。只在当前账号授权且显示对应组件时使用待交作业摘要。版本范围包含下限、不含上限 | [作业便签](examples/assignment-focus)、[离线检查](tests/test_api5_assignments.py) |
 | `nextAssignment` | 只接受 `type`。显示未到截止时刻的待交数量和最早截止的一项，同一时刻取原顺序第一项。作业名、课程名各至多 80 个 UTF-16 码元。按上海时间显示截止或预计截止时间，剩余分钟向下取整。严格少于 24 小时仅强调剩余时间。无原始列表、链接和提交动作 | [时间边界](compat/api5/next-assignment.json) |
-| `schedule.week` 1.0.0 | API 6 起，需要 `schedule.week.read`。仅读取校区当前自然周合并后的本地课表，单独授权。无联网或指定周次能力 | [本周课表](examples/week-schedule)、[离线检查](tests/test_api6_week.py) |
+| `schedule.week` 1.0.0 | API 6 起，需要 `schedule.week.read`。按账号和插件单独授权。仅显示当前学校本周合并后的本地课表。切换学校后，原学校的读取结果失效。无联网或指定周次能力 | [本周课表](examples/week-schedule)、[离线检查](tests/test_api6_week.py) |
 | `scheduleWeek` | 仅接受 `type`。每卡最多一处，含隐藏分支。周一至周日逐日显示，区分无课和未知。按有效起始时间排序，相同时保留原顺序。清洗课程名与地点，各至多 80 个 UTF-16 码元。略过无名或起止时间无效的课，每日最多 16 节，标出超出数量 | [日期和数量边界](compat/api6/schedule-week.json) |
 
 卡片由宿主解释。没有可执行回调，插件拿不到原始成绩、座位、账号或凭据。SDK 的 Preview 消息仅用于合成数据重放。目录分发方式、预览外观、宿主 Kotlin 类型和内部文件格式均不属于这份公开协议。在线与离线目录共用[发布与校验规则](catalog/README.md)。
