@@ -1,6 +1,10 @@
-# 插件平台预览 · 格式 1 至 3
+# 插件平台预览 · 格式 1 至 4
 
-在口袋电机 Dev 中试验插件注册、能力依赖、统一设置、按服务选择来源和本地计算。用 Python 3.10+ 标准库即可构建。打包和检查工具始终只读文件内容，不执行 `main.js`。格式 1、2 保持只读预览，格式 3 允许用户在支持该契约的 Dev 版本中主动运行纯计算。
+在口袋电机 Dev 中试验插件注册、能力依赖、统一设置、按服务选择来源和插件间的本地协作。已有 JavaScript 源码时只需 Python 3.10+ 标准库即可打包。打包和检查工具始终只读文件内容，不执行 `main.js`。格式 1、2 保持只读预览，格式 3 允许用户在支持该契约的 Dev 版本中主动运行纯计算。
+
+## TypeScript 服务
+
+格式 4 从 Dev 37 开始支持。安装「书目服务」和「学习计划」，在学习计划中选择推荐书目来源并运行，即可观察两个独立插件之间的调用、事件和本地进度。[开发指南与打包步骤](typescript/README.md) · [示例契约](typescript/examples/books.ts)
 
 ## 构建与检查
 
@@ -83,11 +87,11 @@ python -B platform-preview/plugin.py build platform-preview/examples/demo.person
 
 压缩包仅含根目录下的 `manifest.json` 和 `main.js`，按此顺序写入，使用 ZIP_STORED，固定权限与时间戳。两者均为无 BOM 的 UTF-8 文本。清单上限 64 KiB，入口上限 128 KiB。入口至少包含一个非空白字符。工具不检查 JavaScript 语法。`check` 对文件逐字节检查本工具的打包格式。Dev 导入还兼容通过宿主结构校验的 DEFLATE 及不同 ZIP 元数据，整包上限 256 KiB。内置示例由 Gradle 从同样的源文件构建，整包摘要可不同。
 
-[格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。[格式 3](#纯计算插件) 再增加 `execution` 并限制服务与权限声明。各版本字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
+[格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。[格式 3](#纯计算插件) 再增加 `execution` 并限制服务与权限声明。[格式 4](typescript/README.md) 和格式 3 的字段集合一致，要求 `execution` 为 `service@1`，且 `inputs` 和 `samples` 分别完整覆盖 `requires` 和 `provides`。各版本字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
 
 | 字段 | 约束 |
 | --- | --- |
-| `format`、`kind`、`entry` | 格式为整数 `1`、`2` 或 `3`，另两项固定为字符串 `extension` 和 `main.js` |
+| `format`、`kind`、`entry` | 格式为 1 至 4 的整数，另两项固定为字符串 `extension` 和 `main.js` |
 | `id` | 插件标识，保留 `host.` 和 `official.` 前缀 |
 | `name` | 显示名，1 到 48 个 UTF-16 单元，禁止首尾空白、控制字符、行与段落分隔符、格式字符和未配对代理项 |
 | `version` | 三段十进制版本号，每段 0 到 9999，不允许前导零 |

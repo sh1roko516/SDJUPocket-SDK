@@ -5,6 +5,7 @@
 .kotlin/
 build/
 dist/
+node_modules/
 local.properties
 __pycache__/
 *.py[cod]
