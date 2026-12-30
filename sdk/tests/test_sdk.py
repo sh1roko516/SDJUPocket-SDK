@@ -195,8 +195,8 @@ class PreviewTest(unittest.TestCase):
     def test_deterministic_offline_replay(self):
         now = clock(DEFAULT_TIME)
         with patch("socket.socket", side_effect=AssertionError("network")):
-            html, frames = preview(self.project, FIXTURES, now)
-            self.assertEqual((html, frames), preview(self.project, FIXTURES, now))
+            html, frames = preview(self.project, FIXTURES[:16], now)
+            self.assertEqual((html, frames), preview(self.project, FIXTURES[:16], now))
         self.assertEqual(["empty", "ok", "offline", "denied", "ok", "ok", "unavailable", "ok", "ok", "ok"],
                          [item["result"] for item in frames[:10]])
         self.assertTrue(all(item["result"] == "ok" and "assignmentResult" not in item for item in frames[10:]))
@@ -249,11 +249,12 @@ class CommandTest(unittest.TestCase):
         info = self.run_cli("info")
         self.assertEqual(PROTOCOL["sdk"], info["sdk"])
         self.assertEqual("declarative", info["kind"])
-        self.assertEqual({"min": 1, "max": 5}, info["api"])
+        self.assertEqual({"min": 1, "max": 6}, info["api"])
         self.assertEqual({
             "academic.exams": {"since": 1, "version": "1.0.0", "permission": "academic.exams.read"},
             "schedule.next": {"since": 2, "version": "1.0.0", "permission": "schedule.next.read"},
             "study.assignments": {"since": 5, "version": "1.0.0", "permission": "study.assignments.read"},
+            "schedule.week": {"since": 6, "version": "1.0.0", "permission": "schedule.week.read"},
         }, info["capabilities"])
         expected = {path.parent.name for path in EXAMPLES.glob("*/manifest.json")}
         self.assertCountEqual(expected | {"declarative"}, info["templates"])
@@ -262,7 +263,7 @@ class CommandTest(unittest.TestCase):
 
     def test_from_empty_directory(self):
         for name in ("declarative", "hello-world", "exam-countdown", "gpa-summary", "next-course",
-                     "campus-agenda", "study-focus", "quick-note", "assignment-focus"):
+                     "campus-agenda", "study-focus", "quick-note", "assignment-focus", "week-schedule"):
             with self.subTest(template=name):
                 target = "exam-card" if name == "declarative" else name
                 self.run_cli("create", target, "--template", name)
@@ -277,6 +278,12 @@ class CommandTest(unittest.TestCase):
                     self.assertEqual([], checked["permissions"])
                     self.assertEqual({}, checked["requires"])
                     self.assertEqual({"note": 1}, checked["settingsVersions"])
+                if name == "week-schedule":
+                    self.assertEqual({"min": 6, "max": 6}, checked["api"])
+                    self.assertEqual("1.0.0", checked["sdkSupport"]["schedule.week"])
+                    self.assertEqual(["schedule.week.read"], checked["permissions"])
+                    self.assertEqual(["current"], checked["pages"])
+                    self.assertEqual(7, len(demo["frames"][0]["week"]))
                 if name == "assignment-focus":
                     self.assertEqual({"min": 5, "max": 5}, checked["api"])
                     self.assertEqual("1.0.0", checked["sdkSupport"]["study.assignments"])

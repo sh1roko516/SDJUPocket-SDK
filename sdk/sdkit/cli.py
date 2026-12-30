@@ -14,7 +14,7 @@ from .generate import generate
 from .preview import DEFAULT_TIME, FIXTURES, clock, preview
 
 TEMPLATES = ("declarative", "hello-world", "exam-countdown", "gpa-summary", "next-course",
-             "campus-agenda", "study-focus", "quick-note", "assignment-focus")
+             "campus-agenda", "study-focus", "quick-note", "assignment-focus", "week-schedule")
 
 
 def parser():
@@ -26,7 +26,8 @@ def parser():
     create.add_argument("path", type=Path)
     create.add_argument("--template", choices=TEMPLATES, default="declarative",
                         help="默认 declarative 为考试倒计时，hello-world 为零权限示例，next-course 为课程卡，"
-                             "campus-agenda 为页面，study-focus 为可配置卡片，quick-note 为无权限便签，assignment-focus 为待交作业")
+                             "campus-agenda 为页面，study-focus 为可配置卡片，quick-note 为无权限便签，assignment-focus 为待交作业，"
+                             "week-schedule 为本周课表")
     check = commands.add_parser("check", help="校验项目或插件包")
     check.add_argument("path", type=Path)
     inspect = commands.add_parser("inspect", help="校验插件包并输出来源、能力、权限和原始包摘要")

@@ -1,0 +1,436 @@
+[
+  {
+    "name": "cross-year-same-start",
+    "today": "2027-01-03",
+    "days": {
+      "2026-12-27": [
+        {
+          "name": "示例课程丙",
+          "place": "示例楼 B",
+          "start": "13:00",
+          "end": "13:45"
+        }
+      ],
+      "2026-12-28": [
+        {
+          "name": "示例课程丙",
+          "place": "示例楼 B",
+          "start": "13:00",
+          "end": "13:45"
+        },
+        {
+          "name": "示例课程甲",
+          "place": "示例楼 A",
+          "start": "08:00",
+          "end": "08:45"
+        },
+        {
+          "name": "示例课程乙",
+          "place": "",
+          "start": "08:00",
+          "end": "08:45"
+        }
+      ],
+      "2026-12-29": [],
+      "2027-01-01": [],
+      "2027-01-03": [
+        {
+          "name": "示例课程乙",
+          "place": "",
+          "start": "08:00",
+          "end": "08:45"
+        }
+      ],
+      "2027-01-04": [
+        {
+          "name": "示例课程甲",
+          "place": "示例楼 A",
+          "start": "08:00",
+          "end": "08:45"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "date": "2026-12-28",
+        "known": true,
+        "omitted": 0,
+        "items": [
+          {
+            "name": "示例课程甲",
+            "place": "示例楼 A",
+            "start": "08:00",
+            "end": "08:45"
+          },
+          {
+            "name": "示例课程乙",
+            "place": "",
+            "start": "08:00",
+            "end": "08:45"
+          },
+          {
+            "name": "示例课程丙",
+            "place": "示例楼 B",
+            "start": "13:00",
+            "end": "13:45"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-29",
+        "known": true,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2026-12-30",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2026-12-31",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-01",
+        "known": true,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-02",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-03",
+        "known": true,
+        "omitted": 0,
+        "items": [
+          {
+            "name": "示例课程乙",
+            "place": "",
+            "start": "08:00",
+            "end": "08:45"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "overflow-after-cleaning",
+    "today": "2027-01-06",
+    "days": {
+      "2027-01-05": [
+        {
+          "name": "   ",
+          "place": "",
+          "start": "01:00",
+          "end": "01:45"
+        },
+        {
+          "name": "示例课 22",
+          "place": "",
+          "start": "22:00",
+          "end": "22:45"
+        },
+        {
+          "name": "示例课 21",
+          "place": "",
+          "start": "21:00",
+          "end": "21:45"
+        },
+        {
+          "name": "示例课 20",
+          "place": "",
+          "start": "20:00",
+          "end": "20:45"
+        },
+        {
+          "name": "示例课 19",
+          "place": "",
+          "start": "19:00",
+          "end": "19:45"
+        },
+        {
+          "name": "示例课 18",
+          "place": "",
+          "start": "18:00",
+          "end": "18:45"
+        },
+        {
+          "name": "示例课 17",
+          "place": "",
+          "start": "17:00",
+          "end": "17:45"
+        },
+        {
+          "name": "示例课 16",
+          "place": "",
+          "start": "16:00",
+          "end": "16:45"
+        },
+        {
+          "name": "示例课 15",
+          "place": "",
+          "start": "15:00",
+          "end": "15:45"
+        },
+        {
+          "name": "示例课 14",
+          "place": "",
+          "start": "14:00",
+          "end": "14:45"
+        },
+        {
+          "name": "示例课 13",
+          "place": "",
+          "start": "13:00",
+          "end": "13:45"
+        },
+        {
+          "name": "示例课 12",
+          "place": "",
+          "start": "12:00",
+          "end": "12:45"
+        },
+        {
+          "name": "示例课 11",
+          "place": "",
+          "start": "11:00",
+          "end": "11:45"
+        },
+        {
+          "name": "示例课 10",
+          "place": "",
+          "start": "10:00",
+          "end": "10:45"
+        },
+        {
+          "name": "示例课 9",
+          "place": "",
+          "start": "09:00",
+          "end": "09:45"
+        },
+        {
+          "name": "示例课 8",
+          "place": "",
+          "start": "08:00",
+          "end": "08:45"
+        },
+        {
+          "name": "示例课 7",
+          "place": "",
+          "start": "07:00",
+          "end": "07:45"
+        },
+        {
+          "name": "示例课 6",
+          "place": "",
+          "start": "06:00",
+          "end": "06:45"
+        },
+        {
+          "name": "示例课 5",
+          "place": "",
+          "start": "05:00",
+          "end": "05:45"
+        }
+      ]
+    },
+    "expected": [
+      {
+        "date": "2027-01-04",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-05",
+        "known": true,
+        "omitted": 2,
+        "items": [
+          {
+            "name": "示例课 5",
+            "place": "",
+            "start": "05:00",
+            "end": "05:45"
+          },
+          {
+            "name": "示例课 6",
+            "place": "",
+            "start": "06:00",
+            "end": "06:45"
+          },
+          {
+            "name": "示例课 7",
+            "place": "",
+            "start": "07:00",
+            "end": "07:45"
+          },
+          {
+            "name": "示例课 8",
+            "place": "",
+            "start": "08:00",
+            "end": "08:45"
+          },
+          {
+            "name": "示例课 9",
+            "place": "",
+            "start": "09:00",
+            "end": "09:45"
+          },
+          {
+            "name": "示例课 10",
+            "place": "",
+            "start": "10:00",
+            "end": "10:45"
+          },
+          {
+            "name": "示例课 11",
+            "place": "",
+            "start": "11:00",
+            "end": "11:45"
+          },
+          {
+            "name": "示例课 12",
+            "place": "",
+            "start": "12:00",
+            "end": "12:45"
+          },
+          {
+            "name": "示例课 13",
+            "place": "",
+            "start": "13:00",
+            "end": "13:45"
+          },
+          {
+            "name": "示例课 14",
+            "place": "",
+            "start": "14:00",
+            "end": "14:45"
+          },
+          {
+            "name": "示例课 15",
+            "place": "",
+            "start": "15:00",
+            "end": "15:45"
+          },
+          {
+            "name": "示例课 16",
+            "place": "",
+            "start": "16:00",
+            "end": "16:45"
+          },
+          {
+            "name": "示例课 17",
+            "place": "",
+            "start": "17:00",
+            "end": "17:45"
+          },
+          {
+            "name": "示例课 18",
+            "place": "",
+            "start": "18:00",
+            "end": "18:45"
+          },
+          {
+            "name": "示例课 19",
+            "place": "",
+            "start": "19:00",
+            "end": "19:45"
+          },
+          {
+            "name": "示例课 20",
+            "place": "",
+            "start": "20:00",
+            "end": "20:45"
+          }
+        ]
+      },
+      {
+        "date": "2027-01-06",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-07",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-08",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-09",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-10",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      }
+    ]
+  },
+  {
+    "name": "no-local-coverage",
+    "today": "2027-01-04",
+    "days": {},
+    "expected": [
+      {
+        "date": "2027-01-04",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-05",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-06",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-07",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-08",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-09",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      },
+      {
+        "date": "2027-01-10",
+        "known": false,
+        "omitted": 0,
+        "items": []
+      }
+    ]
+  }
+]

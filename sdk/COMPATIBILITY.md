@@ -1,4 +1,4 @@
-# 声明式插件 API 1 至 5 的兼容政策
+# 声明式插件 API 1 至 6 的兼容政策
 
 适用于包含这份契约的宿主版本。应用版本、SDK 版本、清单中的 API 范围、能力版本、插件版本和工作区配置版本分别管理。判断兼容性请检查清单与能力声明。应用版本号不能代替这些检查。
 
@@ -6,8 +6,8 @@
 
 | 对象 | 契约 | 测试与参考 |
 | --- | --- | --- |
-| 清单 | `kind` 为 `declarative`。API 范围包含端点，必须包含 1、2、3、4、5 中的至少一个版本，下限不能超过上限。每包 1 至 8 张卡。禁止脚本和网络目标 | [清单与限额](API.md)、[原始输入用例](compat/cases.json) |
-| 视图 | API 1 支持内联的 `group`、`list`、`title`、`text`、`status`、`progress`、`nextExam`、`button`。API 2 增加 `nextCourse`。API 3 增加可选的 `pages` 和 `openPage` 节点。API 4 增加可选的 `settings`、`ifSetting` 和 `settingText`。API 5 增加 `nextAssignment`。进度为 0 至 100 的整数，文案为单行纯文本 | [类型提示](sdplugin.d.ts)、[原版示例](compat/api1/examples) |
+| 清单 | `kind` 为 `declarative`。API 范围包含端点，必须包含 1 至 6 中的至少一个版本，下限不能超过上限。每包 1 至 8 张卡。禁止脚本和网络目标 | [清单与限额](API.md)、[原始输入用例](compat/cases.json) |
+| 视图 | API 1 支持内联的 `group`、`list`、`title`、`text`、`status`、`progress`、`nextExam`、`button`。API 2 增加 `nextCourse`。API 3 增加可选的 `pages` 和 `openPage` 节点。API 4 增加可选的 `settings`、`ifSetting` 和 `settingText`。API 5 增加 `nextAssignment`。API 6 增加 `scheduleWeek`。进度为 0 至 100 的整数，文案为单行纯文本 | [类型提示](sdplugin.d.ts)、[原版示例](compat/api1/examples) |
 | `academic.exams` 1.0.0 | 版本范围含下限、不含上限。需要 `academic.exams.read`，只在确实使用考试组件或动作时声明。安装、授权和启用分开进行 | [版本边界](compat/api1/schema.json)、[双端检查](compat/api1/README.md) |
 | `nextExam` | 宿主显示一场考试的名称与时间或待公布提示。名称最多 80 个 UTF-16 码元，避免截断代理对。时间按上海时区，已开始的考试不再倒计时。剩余时间向上取整到分钟，达到 24 小时后向上取整到小时 | [考试示例](examples/exam-countdown)、Api1ExamContractTest |
 | `button` | 唯一动作 `openExams` 打开宿主考试页。只有按钮时也要授权，但不订阅考试摘要。撤权会停用插件并隐藏其卡片 | PluginSurfaceTest、PluginStoreTest、[CLI 预览测试](tests/test_api1_stability.py) |
@@ -17,8 +17,10 @@
 | `settings` | API 4。配置只在本卡片生效。开关和单选决定子树是否显示，文本只能作为普通文案。宿主在决定读取和链接前先计算可见内容 | [学习便签](examples/study-focus)、[SDK 配置检查](tests/test_api4_settings.py)、PluginSettingsTest、PluginSurfaceTest |
 | `study.assignments` 1.0.0 | API 5 起，需要 `study.assignments.read`。只在当前账号授权且显示对应组件时使用待交作业摘要。版本范围包含下限、不含上限 | [作业便签](examples/assignment-focus)、[离线检查](tests/test_api5_assignments.py) |
 | `nextAssignment` | 只接受 `type`。显示未到截止时刻的待交数量和最早截止的一项，同一时刻取原顺序第一项。作业名、课程名各至多 80 个 UTF-16 码元。按上海时间显示截止或预计截止时间，剩余分钟向下取整。严格少于 24 小时仅强调剩余时间。无原始列表、链接和提交动作 | [时间边界](compat/api5/next-assignment.json) |
+| `schedule.week` 1.0.0 | API 6 起，需要 `schedule.week.read`。按账号和插件单独授权。仅显示当前学校本周合并后的本地课表。切换学校后，原学校的读取结果失效。无联网或指定周次能力 | [本周课表](examples/week-schedule)、[离线检查](tests/test_api6_week.py) |
+| `scheduleWeek` | 仅接受 `type`。每卡最多一处，含隐藏分支。周一至周日逐日显示，区分无课和未知。按有效起始时间排序，相同时保留原顺序。清洗课程名与地点，各至多 80 个 UTF-16 码元。略过无名或起止时间无效的课，每日最多 16 节，标出超出数量 | [日期和数量边界](compat/api6/schedule-week.json) |
 
-卡片由宿主解释。没有可执行回调，插件拿不到原始成绩、座位、地点、账号或凭据。SDK 的 Preview 消息仅用于合成数据重放。目录分发方式、预览外观、宿主 Kotlin 类型和内部文件格式均不属于这份公开协议。在线与离线目录共用[发布与校验规则](catalog/README.md)。
+卡片由宿主解释。没有可执行回调，插件拿不到原始成绩、座位、账号或凭据。SDK 的 Preview 消息仅用于合成数据重放。目录分发方式、预览外观、宿主 Kotlin 类型和内部文件格式均不属于这份公开协议。在线与离线目录共用[发布与校验规则](catalog/README.md)。
 
 ## 在同一张卡展示课程和考试
 
@@ -59,6 +61,8 @@
 ## 怎样迁移已有插件
 
 API 1 的静态卡、考试卡可以直接使用原包。声明 `min=1, max=2` 的包须满足 API 1 的所有约束。添加下一节课时将下限升至 2，旧宿主会拒绝该包。若还要支持旧宿主，请保留不含新能力的旧版下载。API 2 包仍可只使用原有组件。
+
+API 6 允许四项读取能力并用。加入 `scheduleWeek` 时把 `api.min` 提高到 6，声明 `schedule.week` 与 `schedule.week.read`，重新授权并启用。原有 `schedule.next.read` 不会自动升级。为旧宿主保留移除整周节点及其权限、依赖的旧包。
 
 API 5 允许同时声明三个数据源。使用 `nextAssignment` 时，必须将 `api.min` 提高到 5，添加本组件所需的能力和权限。更新后需重新授权。旧模板和原有包可以沿用原范围。为旧宿主保留 API 范围兼容、且不含作业组件、依赖和权限的版本。即使默认隐藏作业组件，或者只使用纯文本但声明 `min=5`，API 4 宿主仍会拒绝。
 

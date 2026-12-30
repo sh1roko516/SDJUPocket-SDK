@@ -1,11 +1,11 @@
 """Replay local synthetic states as an inert, standalone HTML document."""
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 from io import BytesIO
 
-from .contract import (ASSIGNMENTS, COURSES, DEFS, EXAMS, PROTOCOL, TITLE_CONTROLS, Invalid,
+from .contract import (DEFS, LIMITS, NODE_CAPABILITIES, PROTOCOL, TITLE_CONTROLS, Invalid,
                        label, valid_condition, validate)
 
 ZONE = timezone(timedelta(hours=8))
@@ -177,47 +177,123 @@ def shows(node, kind):
     return node is not None and (node["type"] == kind or any(shows(item, kind) for item in node.get("children", ())))
 
 
-def frame(fixture, now, needs_exams, *, reads_exams=True, reads_courses=False, needs_courses=False,
-          reads_assignments=False, needs_assignments=False):
+def exam_frame(fixture, now):
+    if fixture in ("offline", "source-unavailable"):
+        return ("offline" if fixture == "offline" else "unavailable"), None
+    start = clock("2027-03-01T13:00:00+08:00" if fixture == "cross-term" else "2027-01-06T09:30:00+08:00")
+    if fixture == "exams-empty" or start <= now:
+        return "empty", None
+    name = {"cross-term": "新学期模拟考试", "long-title": "跨学科综合能力与实践应用课程期末考核" * 8}.get(
+        fixture, "示例数学")
+    return "ok", f"{exam_title(name)} · {start.month}月{start.day}日 {start:%H:%M} · {countdown(start, now)}"
+
+
+def course_frame(fixture, now):
+    course = next_course(fixture, now)
+    return ("ok" if course else "empty"), course
+
+
+def week_dates(today):
+    try:
+        monday = today - timedelta(days=today.weekday())
+        return [(monday + timedelta(days=i)).isoformat() for i in range(7)]
+    except OverflowError:
+        raise Invalid("dev", "--at", "日期超出可展示的自然周范围") from None
+
+
+def schedule_week(days, today):
+    """Project already merged local rows. An unknown date is different from a confirmed day off."""
+    result = []
+    cap = LIMITS["lessonsPerDay"]
+    valid_time = DEFS["PreviewLesson"]["properties"]["start"]["pattern"]
+    for key in week_dates(today):
+        items = []
+        for row in days.get(key, ()):
+            name = course_title(row["name"])
+            start, end = row["start"], row["end"]
+            if name and re.fullmatch(valid_time, start) and re.fullmatch(valid_time, end) and end > start:
+                items.append({"name": name, "place": course_title(row["place"]), "start": start, "end": end})
+        items.sort(key=lambda item: item["start"])
+        result.append({"date": key, "known": key in days, "omitted": max(0, len(items) - cap), "items": items[:cap]})
+    return result
+
+
+def week_frame(fixture, now):
+    if fixture == "source-unavailable":
+        return "unavailable", None
+    # Sample data stays fixed when the replay clock moves, like other local projections.
+    keys = week_dates(clock(DEFAULT_TIME).date())
+    days = {key: [] for key in keys}
+    if fixture != "week-empty":
+        days[keys[0]] = [{"name": "示例物理", "place": "实验楼 201", "start": "08:10", "end": "09:40"}]
+        days[keys[1]] = [{"name": "示例英语", "place": "教学楼 301", "start": "10:00", "end": "11:30"}]
+        days[keys[6]] = [{"name": "示例实践", "place": "", "start": "14:00", "end": "15:00"}]
+    if fixture == "week-partial":
+        del days[keys[3]]
+    elif fixture == "week-overflow":
+        days[keys[0]] = [{"name": f"示例课 {h}", "place": "实验楼", "start": f"{h:02}:00",
+                          "end": f"{h:02}:45"} for h in range(5, 23)]
+    elif fixture == "long-title":
+        days[keys[0]][0].update(name="工程应用基础与综合实践" * 10, place="示例教学中心" * 16)
+    week = schedule_week(days, now.date())
+    if not any(day["known"] for day in week):
+        return "unavailable", None
+    if not all(day["known"] for day in week):
+        return "partial", week
+    return ("ok" if any(day["items"] for day in week) else "empty"), week
+
+
+def visible_readers(requires, rows):
+    # Stable result priority. An action may require a grant without reading or revealing any data.
+    readers = (
+        ("nextExam", "exam", exam_frame),
+        ("nextCourse", "course", course_frame),
+        ("nextAssignment", "assignment", assignment_frame),
+        ("scheduleWeek", "week", week_frame),
+    )
+    return [(field, project) for node, field, project in readers
+            if NODE_CAPABILITIES[node] in requires and any(shows(row, node) for row in rows.values())]
+
+
+def frame(fixture, now, protected, readers=None):
     if fixture not in FIXTURES:
         raise Invalid("dev", "--fixture", "未知合成场景，请见 dev --help")
-    protected = needs_exams or needs_courses or reads_courses or needs_assignments or reads_assignments
-    state = {"fixture": fixture, "at": now.isoformat(), "result": "ok",
-             "authorization": "granted" if protected else "none"}
-    if fixture == "revoked" and protected:
-        state.update(authorization="denied", result="denied")
-        if reads_courses:
-            state["courseResult"] = "denied"
-        if reads_assignments:
-            state["assignmentResult"] = "denied"
-    elif reads_courses:
-        course = next_course(fixture, now)
-        state["courseResult"] = "ok" if course else "empty"
-        if course:
-            state["course"] = course
-        if not (needs_exams and reads_exams):
-            state["result"] = state["courseResult"]
-    # A navigation button needs permission, but does not subscribe to the data.
-    if needs_exams and reads_exams and state["authorization"] == "granted":
-        if fixture in ("offline", "source-unavailable"):
-            state["result"] = "offline" if fixture == "offline" else "unavailable"
-        else:
-            start = clock("2027-03-01T13:00:00+08:00" if fixture == "cross-term" else "2027-01-06T09:30:00+08:00")
-            if fixture == "exams-empty" or start <= now:
-                state["result"] = "empty"
-            else:
-                name = {"cross-term": "新学期模拟考试", "long-title": "跨学科综合能力与实践应用课程期末考核" * 8}.get(
-                    fixture, "示例数学")
-                state["exam"] = f"{exam_title(name)} · {start.month}月{start.day}日 {start:%H:%M} · {countdown(start, now)}"
-    if reads_assignments and state["authorization"] == "granted":
-        result, assignment = assignment_frame(fixture, now)
-        state["assignmentResult"] = result
-        if assignment is not None:
-            state["assignment"] = assignment
-        if not reads_courses and not (needs_exams and reads_exams):
+    if readers is None:
+        readers = [("exam", exam_frame)] if protected else []
+    denied = fixture == "revoked" and protected
+    state = {"fixture": fixture, "at": now.isoformat(), "result": "denied" if denied else "ok",
+             "authorization": "denied" if denied else "granted" if protected else "none"}
+    for index, (field, project) in enumerate(readers):
+        result, value = ("denied", None) if denied else project(fixture, now)
+        if index == 0:
             state["result"] = result
+        if field != "exam":
+            state[field + "Result"] = result
+        if value is not None:
+            state[field] = value
     validate(state, DEFS["Preview"], "dev")
     return state
+
+
+def week_html(days):
+    if days is None:
+        return "<p>暂无本周课表缓存</p>"
+    parts = []
+    for day in days:
+        local = date.fromisoformat(day["date"])
+        weekday = "一二三四五六日"[local.weekday()]
+        parts.append(f'<div class="week-day"><strong>周{weekday} · {local.month}月{local.day}日</strong>')
+        if not day["known"]:
+            parts.append("<p>暂无缓存</p>")
+        elif not day["items"]:
+            parts.append("<p>无课</p>")
+        for item in day["items"]:
+            place = f' · {escape(item["place"])}' if item["place"] else ""
+            parts.append(f'<p>{item["start"]}–{item["end"]}　{escape(item["name"])}{place}</p>')
+        if day["omitted"]:
+            parts.append(f'<small>另有 {day["omitted"]} 次课未显示</small>')
+        parts.append("</div>")
+    return "".join(parts)
 
 
 def render(node, resources, state, page_links=None):
@@ -234,6 +310,8 @@ def render(node, resources, state, page_links=None):
         return f'<p class="accent">{escape(state.get("exam", fallback))}</p>'
     if kind == "nextCourse":
         return f'<p class="accent">{escape(state.get("course", COURSE_EMPTY))}</p>'
+    if kind == "scheduleWeek":
+        return week_html(state.get("week"))
     if kind == "nextAssignment":
         result = state["assignmentResult"]
         if "assignment" not in state:
@@ -274,6 +352,8 @@ h4{font-size:1.2em}
 .assignment-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3em .6em}
 .assignment-row p{margin:0}
 .assignment-title{color:inherit}
+.week-day+.week-day{border-top:1px solid #9ea8b5}
+.week-day p{margin:.25em 0 .75em}
 .urgent{color:#af2c21;background:#ffebe7;border-radius:.7em;padding:.15em .5em;font-weight:600}
 .dark .urgent{color:#ffaea6;background:#472725}
 button{color:inherit;font:inherit;border:1px solid;padding:.45em 1em;border-radius:2em;background:transparent}
@@ -313,19 +393,16 @@ def preview(project, fixtures, now, settings=None):
     frames = []
     cards = {card["id"]: card for card in manifest["cards"]}
     rows = configured_views(manifest, views, {} if settings is None else settings)
-    reads_exams = any(shows(node, "nextExam") for node in rows.values())
-    reads_courses = any(shows(node, "nextCourse") for node in rows.values())
-    reads_assignments = any(shows(node, "nextAssignment") for node in rows.values())
+    readers = visible_readers(manifest["requires"], rows)
+    reads_exams = any(field == "exam" for field, _ in readers)
     for i, fixture in enumerate(fixtures, 1):
-        state = frame(fixture, now, EXAMS in manifest["requires"], reads_exams=reads_exams,
-                      reads_courses=reads_courses, needs_courses=COURSES in manifest["requires"],
-                      reads_assignments=reads_assignments, needs_assignments=ASSIGNMENTS in manifest["requires"])
+        state = frame(fixture, now, bool(manifest["requires"]), readers)
         frames.append(state)
         result = state["result"]
-        if reads_exams and "courseResult" in state:
-            result = f'考试 {result} · 课程 {state["courseResult"]}'
-        if reads_assignments and (reads_exams or reads_courses):
-            result += f' · 作业 {state["assignmentResult"]}'
+        if len(readers) > 1:
+            labels = {"exam": "考试", "course": "课程", "assignment": "作业", "week": "本周课表"}
+            result = " · ".join(labels[field] + " " + state["result" if field == "exam" else field + "Result"]
+                                for field, _ in readers)
         emit(f'<h2>{i} · {fixture}</h2><p>{state["at"]} · {state["authorization"]} · {result}</p>')
         if reads_exams and state["result"] in ("offline", "unavailable"):
             emit(f'<p>{PROTOCOL["errors"][state["result"]][1]}。此场景无考试缓存。</p>')

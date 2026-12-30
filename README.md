@@ -4,7 +4,7 @@
 
 | 我要做什么 | 从这里开始 | 当前接口 |
 | --- | --- | --- |
-| 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.6.0，声明式 API 1–5 |
+| 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.7.0，声明式 API 1–6 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
 
 ## 制作第一张卡片

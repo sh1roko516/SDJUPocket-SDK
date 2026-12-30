@@ -13,7 +13,9 @@ MANIFEST = "manifest.json"
 EXAMS = "academic.exams"
 COURSES = "schedule.next"
 ASSIGNMENTS = "study.assignments"
-NODE_CAPABILITIES = {"nextExam": EXAMS, "button": EXAMS, "nextCourse": COURSES, "nextAssignment": ASSIGNMENTS}
+WEEK = "schedule.week"
+NODE_CAPABILITIES = {"nextExam": EXAMS, "button": EXAMS, "nextCourse": COURSES,
+                     "nextAssignment": ASSIGNMENTS, "scheduleWeek": WEEK}
 CAPABILITIES = {c["id"]: c for c in PROTOCOL["capabilities"] if c["id"] in NODE_CAPABILITIES.values()}
 
 
@@ -250,7 +252,7 @@ def unpack(files):
     views = {}
 
     def walk(node, depth, path):
-        nonlocal count
+        nonlocal count, week_seen
         count += 1
         if count > LIMITS["nodes"] or depth > LIMITS["viewDepth"]:
             raise Invalid(file, path, "单棵视图超过 64 个节点或 16 层", "LIMIT")
@@ -272,6 +274,10 @@ def unpack(files):
             if node["page"] not in pages:
                 raise Invalid(file, path + ".page", "只能打开本包已声明的页面", "REFERENCE")
         key = NODE_CAPABILITIES.get(node["type"])
+        if key == WEEK:
+            if week_seen:
+                raise Invalid(file, path, "每张卡片最多包含一个本周课表组件（含隐藏分支）", "LIMIT")
+            week_seen = True
         if key:
             if key not in dependencies:
                 raise Invalid(file, path + ".type", f"组件需要声明 {key} 及对应权限", "DEPENDENCY")
@@ -298,6 +304,7 @@ def unpack(files):
         fields = settings_for(card, f"$.cards[{i}].settings", api["min"])
         used_fields = set()
         count = 0
+        week_seen = False
         walk(views[file], 1, "$")
         if used_fields != fields.keys():
             raise Invalid(MANIFEST, f"$.cards[{i}].settings", "存在未使用的设置", "REFERENCE")
