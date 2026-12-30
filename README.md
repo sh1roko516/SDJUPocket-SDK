@@ -6,7 +6,11 @@
 | --- | --- | --- |
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.9.0，声明式 API 1–7 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
-| 在开发版试验插件设置、能力依赖和服务选源 | [插件平台预览](platform-preview/README.md) · [七个示例](platform-preview/examples) | 格式 1 和 2，支持静态试读，尚不执行脚本 |
+| 在开发版试验服务选源或运行本地计算 | [插件平台预览](platform-preview/README.md) · [专注计划](platform-preview/examples/demo.focus) | 格式 1、2 只预览，格式 3 支持读取本插件设置并输出文本 |
+
+## 试运行纯计算插件
+
+从仓库根目录执行 `python -B platform-preview/plugin.py build platform-preview/examples/demo.focus`，将生成的 `dist/platform-preview/demo.focus.sdplugin` 导入口袋电机 Dev 36。打开「专注计划」运行一次，默认四轮共需 115 分钟。修改轮数并保存，再次运行即可看到新结果。[接口说明与验证步骤](platform-preview/README.md#纯计算插件)
 
 ## 制作第一张卡片
 

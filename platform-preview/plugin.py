@@ -17,6 +17,7 @@ FIELDS = {
     "dependencies", "permissions", "entry",
 }
 EXTENDED_FIELDS = FIELDS | {"settings", "inputs", "samples"}
+FORMAT_FIELDS = {1: FIELDS, 2: EXTENDED_FIELDS, 3: EXTENDED_FIELDS | {"execution"}}
 SETTING_KEY = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 RANGE_VALUE = re.compile(r"0|[1-9][0-9]{0,4}")
 SETTING_FIELDS = {"key", "title", "type", "default"}
@@ -150,9 +151,9 @@ def validate(files):
     manifest = json.loads(files["manifest.json"].decode("utf-8"), object_pairs_hook=unique_object,
                           parse_int=unsigned_integer)
     if (not isinstance(manifest, dict) or type(manifest.get("format")) is not int
-            or manifest["format"] not in (1, 2)):
-        raise ValueError("format 必须是整数 1 或 2")
-    if manifest.keys() != (EXTENDED_FIELDS if manifest["format"] == 2 else FIELDS):
+            or manifest["format"] not in FORMAT_FIELDS):
+        raise ValueError("format 必须是整数 1、2 或 3")
+    if manifest.keys() != FORMAT_FIELDS[manifest["format"]]:
         raise ValueError("清单缺少必填字段或包含未知字段，请对照示例")
     if manifest["kind"] != "extension" or manifest["entry"] != "main.js":
         raise ValueError("kind 必须是 extension，entry 必须是 main.js")
@@ -172,8 +173,16 @@ def validate(files):
         if not identifier(dependency) or dependency == plugin_id:
             raise ValueError("依赖标识无效或指向插件自身")
         check_version(minimum)
-    if manifest["format"] == 2:
+    if manifest["format"] >= 2:
         check_contributions(manifest)
+    if manifest["format"] == 3:
+        if b"\x00" in files["main.js"]:
+            raise ValueError("格式 3 的 main.js 不能包含原始 U+0000 字符")
+        if manifest["execution"] != "compute@1":
+            raise ValueError("格式 3 的 execution 必须是 compute@1")
+        for field in ("permissions", "dependencies", "provides", "requires", "inputs", "samples"):
+            if manifest[field]:
+                raise ValueError(f"纯计算插件的 {field} 必须为空")
     return plugin_id
 
 
