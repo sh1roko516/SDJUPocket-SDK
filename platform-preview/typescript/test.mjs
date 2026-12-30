@@ -77,6 +77,47 @@ test('ordered sources and targeted calls keep the default call unchanged', async
   ])
 })
 
+test('cache-only calls keep the payload intact and do not affect the next ordinary call', async () => {
+  const calls = []
+  const invoke = definePlugin({
+    async run(ctx) {
+      const options = { cacheOnly: true }
+      assert.equal(await ctx.call(service, '20', options), 'cached')
+      assert.equal(await ctx.callSource(service, ids[1], '20', options), 'cached')
+      return ctx.call(service, '20')
+    },
+  })
+  assert.equal(await invoke(run, raw => {
+    const msg = JSON.parse(raw)
+    calls.push(msg)
+    return ok(msg.cacheOnly === '1' ? '"cached"' : '"normal"')
+  }), 'normal')
+  const call = { op: 'call', capability: service.capability, payload: '"20"' }
+  assert.deepEqual(calls, [
+    { ...call, cacheOnly: '1' }, { ...call, source: ids[1], cacheOnly: '1' }, call,
+  ])
+})
+
+test('only cache_miss permits an explicit cache fallback and invalid options never dispatch', async () => {
+  const invoke = definePlugin({
+    async run(ctx) {
+      try {
+        return await ctx.callSource(service, ids[0], '20', { cacheOnly: true })
+      } catch (error) {
+        if (error instanceof ServiceError && error.code === 'cache_miss') return 'local'
+        throw error
+      }
+    },
+  })
+  assert.equal(await invoke(run, () => '{"ok":false,"error":"cache_miss"}'), 'local')
+  await assert.rejects(invoke(run, () => '{"ok":false,"error":"revoked"}'), { code: 'revoked' })
+  await assert.rejects(invoke(run, () => ok(null)), { code: 'missing_reply' })
+  for (const options of [null, {}, { cacheOnly: false }, { cacheOnly: '1' }, { cacheOnly: true, extra: 1 }]) {
+    const bad = definePlugin({ run: ctx => ctx.call(service, '20', options) })
+    await assert.rejects(bad(run, assert.fail), { code: 'invalid_options' })
+  }
+})
+
 test('malformed sources and revoked calls never fall back to the first provider', async () => {
   const list = definePlugin({ run: async ctx => JSON.stringify(await ctx.sources(service)) })
   assert.equal(await list(run, () => ok('[]')), '[]')
@@ -744,4 +785,89 @@ test('backup is host-only, skips lifecycle and allows storage writes only on imp
   }
   await assert.rejects(invoke({ ...input, capability: service.capability }, bridge), ServiceError)
   assert.deepEqual(calls, ['get', 'set'])
+})
+
+const subscription = {
+  ...run, kind: 'subscription', capability: 'local.overview@1',
+  payload: JSON.stringify({ now: 1798673840000, refresh: false }),
+}
+
+test('service and page subscriptions expose a read-only context and skip render and lifecycle', async () => {
+  const denied = () => assert.fail('Unexpected lifecycle or UI call')
+  const card = {
+    title: '今日借阅', subtitle: '1 项', rows: [{ label: '到期', title: '书', detail: '明天' }],
+    footer: '本地记录', updatedAt: 1798673840000,
+  }
+  for (const define of [definePlugin, definePage]) {
+    const invoke = define({
+      activate: denied, deactivate: denied, render: denied, run: denied, call: denied, trial: denied,
+      async overview(ctx, request) {
+        assert.deepEqual(Object.keys(ctx).sort(), ['call', 'callSource', 'get', 'settings', 'sourceRevision', 'sources'])
+        assert.ok(Object.isFrozen(ctx) && Object.isFrozen(request) && Object.isFrozen(ctx.settings))
+        assert.deepEqual(request, JSON.parse(subscription.payload))
+        assert.equal(ctx.settings.pages, '20')
+        assert.equal(await ctx.get('total'), '1')
+        assert.equal(await ctx.sourceRevision(service), ids[1])
+        const [source] = await ctx.sources(service)
+        assert.equal(await ctx.callSource(service, source, 'title'), '书')
+        assert.equal(await ctx.call(service, 'title'), '书')
+        return card
+      },
+    })
+    const calls = []
+    const reply = await invoke(subscription, raw => {
+      const msg = JSON.parse(raw)
+      calls.push(msg.op)
+      return ok(({ get: '1', sourceRevision: ids[1], sources: JSON.stringify(ids), call: '"书"' })[msg.op])
+    })
+    assert.deepEqual(calls, ['get', 'sourceRevision', 'sources', 'call', 'call'])
+    assert.deepEqual(JSON.parse(reply), card)
+  }
+})
+
+test('subscription entry is host-only and rejects malformed input before invoking any plugin hook', async () => {
+  const denied = () => assert.fail('Invalid subscription was dispatched')
+  for (const define of [definePlugin, definePage]) {
+    const invoke = define({
+      activate: denied, deactivate: denied, render: denied, run: denied, call: denied, overview: denied,
+    })
+    for (const kind of ['run', 'page', 'trial', 'call', 'backup']) {
+      await assert.rejects(invoke({ ...subscription, kind }, denied), { code: 'unsupported_service' })
+    }
+    await assert.rejects(invoke({ ...subscription, capability: service.capability }, denied), ServiceError)
+    await assert.rejects(define({ run: denied, render: denied })(subscription, denied), ServiceError)
+    for (const payload of ['{', 'null', '[]', '{}', '{"now":1}', '{"refresh":true}', '{"now":0,"refresh":false}',
+      '{"now":1.5,"refresh":true}', '{"now":253402300800000,"refresh":false}', '{"now":1,"refresh":0}',
+      '{"now":1,"refresh":false,"refresh":true}', '{"now":1,"refresh":true,"extra":true}']) {
+      await assert.rejects(invoke({ ...subscription, payload }, denied), error => error instanceof TypeError || error instanceof SyntaxError)
+    }
+  }
+  const reserved = { ...service, capability: subscription.capability }
+  for (const run of [ctx => ctx.call(reserved, 'read'), ctx => ctx.callSource(reserved, ids[0], 'read')]) {
+    await assert.rejects(definePlugin({ run })({ ...subscription, kind: 'run', capability: '', payload: '' }, denied),
+      { code: 'unsupported_service' })
+  }
+  await assert.rejects(serve(reserved, subscription, denied), { code: 'unsupported_service' })
+})
+
+test('overview cards enforce exact serialized shapes, UTF-16 limits, timestamps and explicit empty states', async () => {
+  const row = { label: '本周', title: '书', detail: '借阅中' }
+  const card = { title: '借阅', rows: [row] }
+  const send = value => definePlugin({ run: assert.fail, overview: () => value })(subscription, assert.fail)
+  const full = {
+    title: '📖'.repeat(12), subtitle: '页'.repeat(72), footer: '页'.repeat(72), updatedAt: 253402300799999,
+    rows: Array(5).fill({ label: '条'.repeat(16), title: '书'.repeat(64), detail: '册'.repeat(72) }),
+  }
+  assert.deepEqual(JSON.parse(await send(full)), full)
+  const empty = { ...card, rows: [], subtitle: '本周暂无借阅' }
+  assert.deepEqual(JSON.parse(await send(empty)), empty)
+  for (const invalid of [
+    null, undefined, [], 'x', {}, { ...card, extra: false }, { ...card, rows: [] },
+    { ...card, rows: Array(6).fill(row) }, { ...card, rows: Array(1) }, { ...card, title: '📖'.repeat(13) },
+    { ...card, footer: '' }, { ...card, subtitle: '页'.repeat(73) }, { ...card, toJSON: () => ({ ...card, rows: [] }) },
+    ...[null, 0, -1, 1.2, '1', 253402300800000].map(updatedAt => ({ ...card, updatedAt })),
+    ...[null, {}, { ...row, label: '条'.repeat(17) }, { ...row, title: '书'.repeat(65) },
+      { ...row, detail: '册'.repeat(73) }, { ...row, detail: 'a\nb' }, { ...row, label: ' 昨天' },
+      { ...row, title: '书\u202e' }, { ...row, extra: 'link' }].map(item => ({ ...card, rows: [item] })),
+  ]) await assert.rejects(send(invalid), TypeError)
 })

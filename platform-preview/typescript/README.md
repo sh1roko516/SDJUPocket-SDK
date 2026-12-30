@@ -2,6 +2,8 @@
 
 从[学习清单](#原生页面)开始制作交互式页面，或参考两个协作的服务插件。「学习计划」负责界面输出和进度，「书目服务」负责选书。两个插件各自编译为独立的 `.sdplugin`。它们共享[书目契约](examples/books.ts)，不引用对方的实现，也不需要 Android 项目或校园账号。
 
+Dev 48 起，页面或服务可以在 [概览卡片](OVERVIEW.md) 中展示本地记录和已授权服务的摘要。订阅只读，宿主根据用户选择调用独立的 `overview` 入口。
+
 ## 从源码开始
 
 需要 Node.js 20+、npm 和 Python 3.10+。首次安装开发依赖需要联网。之后可在本地编译，设备无需 Node.js。以下命令从 SDK 根目录开始。
@@ -115,6 +117,25 @@ export const invoke = definePlugin({
 - 试读期间，使用方只能调用目标能力的 `ctx.sources`、`ctx.call`、`ctx.callSource`。即使已申请 `local.storage`，此时也不能读写存储，包括 `activate` 和 `deactivate` 阶段。把持久化逻辑放在普通运行或渲染入口内。
 - 普通调用时，`ctx.call` 读取首个已选来源。`ctx.sources` 按用户指定的顺序返回只读标识列表。逐个传给 `ctx.callSource` 即可定向调用。每次运行重新获取标识，避免依赖上次的授权和排序。来源失效、撤权或校验失败时，应提示用户重新检查来源，不能把失败当作空课表。
 - 手写入口时，`input.kind` 为 `trial`，`input.capability` 为目标能力，`input.payload` 为空字符串。发送 `{"op":"sources","capability":"schedule.source@1"}` 后，成功信封的 `value` 是 JSON 数组字符串。数组中的不透明标识互不相同，各为 64 位小写十六进制字符串。定向调用在普通 `call` 消息中另加同级 `source` 字段，保持 `payload` 内容不变。宿主核对实际授权。
+
+## 只读本地快照
+
+Dev 48 起，`ctx.call(contract, request, { cacheOnly: true })` 和 `ctx.callSource(contract, source, request, { cacheOnly: true })` 可以只询问已授权来源在本机已有的结果。例如，周课表服务可以比较本地教务快照和自己的周缓存，选用采集时间较新的记录。该选项不会改变请求正文、来源选择或响应解码。
+
+宿主对整个子调用链禁止副作用，学校查询只能从本地读取。只有明确收到 `cache_miss` 时才可以回退到同一账号和来源的已有缓存。其他错误仍须抛出。已撤销的授权、已切换的账号、无效响应都不能按缓存未命中处理。
+
+```ts
+try {
+  const snapshot = await ctx.call(scheduleSource, { week: 1 }, { cacheOnly: true })
+  // 使用实际的 updatedAt 比较新旧。省略此字段表示采集时间未知。
+  return snapshot
+} catch (error) {
+  if (error instanceof ServiceError && error.code === 'cache_miss') return cachedWeek
+  throw error
+}
+```
+
+以上片段中的 `ServiceError` 从 `@sdjupocket/sdk` 导入，`cachedWeek` 已按账号、来源修订、学期和周次匹配。手写桥接协议时，在 `op: "call"` 消息上额外设置同级字符串字段 `cacheOnly: "1"`。普通调用省略该字段及选项参数。SDK 不接受 `{ cacheOnly: false }` 等其他形式。
 
 ## Dev 46 全屏页面与标题栏
 

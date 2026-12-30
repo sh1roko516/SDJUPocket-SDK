@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- Dev 48 新增[概览卡片与只读订阅](platform-preview/typescript/OVERVIEW.md)。服务和页面插件可声明 `local.overview@1`，用 `overview(ctx, request)` 生成摘要。SDK 单独分派宿主订阅，限制上下文并校验卡片字段、时间和文本长度。新增普通调用冒充订阅、权限范围、请求格式及卡片上限的回归测试。
+- Dev 48 为 `ctx.call` 和 `ctx.callSource` 增加可选的 [`{ cacheOnly: true }`](platform-preview/typescript/README.md#只读本地快照)，子调用链只读本地快照。仅 `cache_miss` 允许回退已有缓存，普通调用保留原格式。学习通专用清单暂不兼容概览声明。
+
 - Dev 47 新增 [私有数据备份](platform-preview/typescript/BACKUP.md) 入口。仅宿主能以 `backup` 调用插件，隔离普通调用与试读，不执行插件生命周期。导出只读，恢复仅可合并本插件的本地数据。
 
 - Dev 47 将每周课次与工作区每日统计的单周上限提升至 35。结构化课表响应最多 12 KiB，新增可选的 `updatedAt` 传递采集时间。手动运行文本、页面帧及存储值保持原有上限。
