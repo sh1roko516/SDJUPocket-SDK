@@ -1,6 +1,10 @@
 import type { Service } from './index'
 import { isLabel, utf8Size } from './text'
 
+/** Support a full five-period, seven-day week while keeping the UTF-8 wire budget independent. */
+export const MAX_WEEKLY_COURSES = 35
+export const MAX_SCHEDULE_REPLY_BYTES = 12 * 1024
+
 export interface ScheduleRequest {
   readonly week: number
   /** A provider-issued term label. Omit to request its default term. */
@@ -29,6 +33,8 @@ export interface ScheduleReply {
   readonly weeks: number
   readonly week: number
   readonly courses: readonly ScheduleCourse[]
+  /** Epoch milliseconds of the last successful source fetch. Never the time of a cache hit. */
+  readonly updatedAt?: number
   readonly terms?: readonly string[]
   readonly catalog?: readonly string[]
   /** Optional complete daily totals, one Monday-first row per teaching week. */
@@ -91,6 +97,7 @@ function course(value: unknown): ScheduleCourse {
 function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
   const metadata = value as ScheduleReply
   const keys = ['term', 'start', 'weeks', 'week', 'courses']
+  if (metadata?.updatedAt !== undefined) keys.push('updatedAt')
   if (metadata?.terms !== undefined) keys.push('terms')
   if (metadata?.counts !== undefined) keys.push('counts')
   if (metadata?.catalog !== undefined) keys.push('catalog')
@@ -104,11 +111,12 @@ function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
   const weeks = integer(value.weeks, 30)
   const week = integer(value.week, weeks)
   if (query) check(week === query.week)
-  check(Array.isArray(value.courses) && value.courses.length <= 20)
+  check(Array.isArray(value.courses) && value.courses.length <= MAX_WEEKLY_COURSES)
   const courses = Array.from(value.courses, course)
   check(new Set(courses.map(item => item.id)).size === courses.length)
   if (query?.term !== undefined) check(query.term === term)
-  const { terms, counts, catalog } = metadata
+  const { terms, counts, catalog, updatedAt } = metadata
+  if (updatedAt !== undefined) integer(updatedAt, 253402300799999)
   if (catalog !== undefined) {
     check(Array.isArray(catalog) && catalog.length <= 100 && catalog.every(name => isLabel(name, 80)) &&
       new Set(catalog).size === catalog.length)
@@ -124,9 +132,10 @@ function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
       for (const count of row) check(Number.isInteger(count) && count >= 0 && count <= 99)
     }
   }
-  const result = { term, start, weeks, week, courses, ...(catalog === undefined ? {} : { catalog }),
+  const result = { term, start, weeks, week, courses, ...(updatedAt === undefined ? {} : { updatedAt }),
+    ...(catalog === undefined ? {} : { catalog }),
     ...(terms === undefined ? {} : { terms }), ...(counts === undefined ? {} : { counts }) }
-  check(utf8Size(JSON.stringify(result)) <= 4096)
+  check(utf8Size(JSON.stringify(result)) <= MAX_SCHEDULE_REPLY_BYTES)
   return result
 }
 

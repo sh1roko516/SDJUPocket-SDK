@@ -139,11 +139,15 @@ export const invoke = definePlugin({
 | --- | --- |
 | `ScheduleRequest` | `week` 为 1 至 30 的整数。Dev 46 起可选 `term`（来源公布的完整学期名）和 `refresh`（布尔值） |
 | `ScheduleReply` | 含 `term`、`start`、`weeks`、`week`、`courses`。学期名称 `term` 非空，最多 48 个码元。`start` 为第 1 周周一，格式为 `YYYY-MM-DD`。`weeks` 为 1 至 30 的整数。`week` 须与请求一致且不能超过 `weeks` |
-| `courses` | 0 至 20 个 `ScheduleCourse`，每个 `id` 在本次响应内唯一。无课时返回 `[]` |
+| `courses` | 0 至 35 个 `ScheduleCourse`，每个 `id` 在本次响应内唯一。无课时返回 `[]` |
 | `ScheduleCourse` 文字 | `id` 和 `name` 非空，分别最多 48 和 80 个码元。`teacher` 和 `room` 各最多 48 个码元，未知时填空字符串 |
 | `ScheduleCourse` 时间 | `day` 为 1 至 7 的整数，周一为 1。`first` 和 `last` 为 1 至 16 的整数，含起止节次，且 `first ≤ last` |
 
-所有字段必填，拒绝额外字段。文字按 UTF-16 码元计，禁止首尾空白、控制字符、格式字符、行与段落分隔符和未配对代理项。每次服务响应序列化成 JSON 后还须满足 **4096 个 UTF-8 字节** 的总上限。使用 `serve` 提供服务时，SDK 会校验请求和响应，使用方也会校验返回数据。
+Dev 47 起，单周结果可以包含 `updatedAt`。它是来源最近一次成功获取数据的 Unix 毫秒时间戳，必须为正整数。读取本地缓存或预读相邻周时保持原值，没有可靠记录时省略。合并多个来源时取最早采集时间，存在未知时间则省略。
+
+除已说明的可选字段外，所有字段必填，拒绝额外字段。文字按 UTF-16 码元计，禁止首尾空白、控制字符、格式字符、行与段落分隔符和未配对代理项。每次服务响应序列化成 JSON 后还须满足 **12,288 个 UTF-8 字节** 的总上限。使用 `serve` 提供服务时，SDK 会校验请求和响应，使用方也会校验返回数据。
+
+服务可按需声明 [本地规则备份](BACKUP.md)。课表缓存、凭据与授权信息不属于可导出的本地规则。
 
 ## 网格和本地编辑
 
@@ -455,6 +459,6 @@ export const invoke = definePlugin({
 
 ### 原始入口协议
 
-使用其他构建工具时，单文件入口应导出 `async function invoke(input, exchange)`。`input` 含 `settings`、`kind`、`capability` 和 `payload`。格式 4、5 手动运行时 `kind` 为 `run`，后两项为空字符串。被调用时 `kind` 为 `call`，后两项为完整能力名和请求文本。返回非空纯文本，遵循[计算插件的文本限制](../README.md#编写-compute1)，最多 4096 个 UTF-8 字节、32 行。
+使用其他构建工具时，单文件入口应导出 `async function invoke(input, exchange)`。`input` 含 `settings`、`kind`、`capability` 和 `payload`。格式 4、5 手动运行时 `kind` 为 `run`，后两项为空字符串。被调用时 `kind` 为 `call`，后两项为完整能力名和请求文本。返回非空纯文本，遵循[计算插件的文本限制](../README.md#编写-compute1)。手动运行时仍为 4096 个 UTF-8 字节、32 行。Dev 47 起服务调用的结构化回复支持至多 12,288 个 UTF-8 字节。
 
-`exchange` 在隔离工作线程上按次交换 JSON 字符串。请求对象用 `op` 指定操作，剩余字段严格对应上表，包括 `query(session, operation, params)`、`propose(session, operation, params)`、`call(capability, payload)`、`get(key)`、`set(key, value)`、`remove(key)`、`emit(topic, value)`、`poll(capability, topic)`。成功结果为 `{ok: true, value: string | null}`，失败结果为 `{ok: false, error: string}`。单条请求或响应不超过 16384 个 UTF-8 字节。服务调用的 `payload`、存储值和事件值各不超过 2048 个 UTF-8 字节。SDK 将接口包装为 Promise，跨插件调用依然有预算，应显式等待每个操作，不依赖并行调度。
+`exchange` 在隔离工作线程上按次交换 JSON 字符串。请求对象用 `op` 指定操作，剩余字段严格对应上表，包括 `query(session, operation, params)`、`propose(session, operation, params)`、`call(capability, payload)`、`get(key)`、`set(key, value)`、`remove(key)`、`emit(topic, value)`、`poll(capability, topic)`。成功结果为 `{ok: true, value: string | null}`，失败结果为 `{ok: false, error: string}`。单条请求（含页面渲染）最多 16,384 个 UTF-8 字节，Dev 47 起单条响应含外层转义最多 32,768 个 UTF-8 字节。服务调用的 `payload`、存储值和事件值各不超过 2048 个 UTF-8 字节。SDK 将接口包装为 Promise，跨插件调用依然有预算，应显式等待每个操作，不依赖并行调度。

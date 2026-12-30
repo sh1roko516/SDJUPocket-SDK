@@ -190,13 +190,14 @@ test('weekly schedules check Monday, labels, unique IDs, periods, counts and UTF
   const { reply } = scheduleSource
   const rows = (length, extra = {}) => Array.from({ length }, (_, i) => ({ ...course, id: String(i), ...extra }))
   const end = { id: 'x'.repeat(48), day: 7, first: 16, last: 16, teacher: '张'.repeat(48), room: '', name: '📘'.repeat(40) }
-  for (const value of [schedule, { ...schedule, start: '2016-02-29', week: 1, weeks: 1, courses: rows(20) },
+  for (const value of [schedule, { ...schedule, start: '2016-02-29', week: 1, weeks: 1, updatedAt: 1812345678900, courses: rows(35) },
     { ...schedule, term: 'a'.repeat(48), week: 30, weeks: 30, courses: [end] }]) assert.deepEqual(reply(value), value)
   for (const change of [
     { week: 19 }, { week: '3' }, { weeks: 31 }, { weeks: 2 }, { weeks: 3.5 }, { term: '' }, { term: 'a'.repeat(49) },
     ...['2026-9-07', '2026-09-08', '2025-02-31', '2026-09-07T00:00Z', 42].map(start => ({ start })),
-    { additional: 'data' }, { courses: null }, { courses: rows(21) }, { courses: [course, course] },
-    { courses: rows(20, { name: '课'.repeat(80) }) }, { courses: Array(1) },
+    { additional: 'data' }, { courses: null }, { courses: rows(36) }, { courses: [course, course] },
+    ...[0, -1, 123.4, 253402300800000, null, '1000'].map(updatedAt => ({ updatedAt })),
+    { courses: rows(35, { name: '课'.repeat(80), room: '室'.repeat(48) }) }, { courses: Array(1) },
     ...[{ id: '' }, { id: 'a'.repeat(49) }, { name: '' }, { name: 'a'.repeat(81) }, { name: '\ud800' },
       { teacher: null }, { teacher: '张'.repeat(49) }, { room: ' B' }, { room: 'A\nB' }, { room: 'a'.repeat(49) },
       { day: 0 }, { day: 8 }, { day: '1' }, { first: 0 }, { first: 3 }, { last: 17 }, { last: 2.5 }, { url: '' }]
@@ -716,4 +717,31 @@ test('exception times are complete, valid local clock intervals', () => {
   for (const endTime of [undefined, '8:45', '08:10', '08:30', '24:00', '09:60']) {
     assert.throws(() => decode({ ...item, endTime }))
   }
+})
+
+test('backup is host-only, skips lifecycle and allows storage writes only on import', async () => {
+  const input = { ...run, kind: 'backup', capability: 'local.backup@1' }
+  const calls = []
+  const denied = () => assert.fail('Unexpected lifecycle or service invocation')
+  const invoke = definePlugin({
+    activate: denied, deactivate: denied, run: denied, trial: denied, call: denied,
+    async backup(ctx, payload) {
+      assert.deepEqual(Object.keys(ctx), ['storage'])
+      if (!payload) {
+        await assert.rejects(async () => ctx.storage.set('rules0', 'overwrite'))
+        await assert.rejects(async () => ctx.storage.remove('rules0'))
+        return await ctx.storage.get('rules0')
+      }
+      await ctx.storage.set('rules0', payload)
+      return 'done'
+    },
+  })
+  const bridge = raw => { calls.push(JSON.parse(raw).op); return ok('snapshot') }
+  assert.equal(await invoke(input, bridge), 'snapshot')
+  assert.equal(await invoke({ ...input, payload: 'saved' }, bridge), 'done')
+  for (const kind of ['trial', 'run', 'call']) {
+    await assert.rejects(invoke({ ...input, kind }, bridge), ServiceError)
+  }
+  await assert.rejects(invoke({ ...input, capability: service.capability }, bridge), ServiceError)
+  assert.deepEqual(calls, ['get', 'set'])
 })
