@@ -1,0 +1,36 @@
+{
+  "format": 4,
+  "kind": "extension",
+  "version": "1.0.0",
+  "dependencies": {},
+  "permissions": [
+    "local.storage",
+    "local.events"
+  ],
+  "entry": "main.js",
+  "execution": "service@1",
+  "inputs": [
+    {
+      "capability": "demo.books.read@1",
+      "title": "推荐书目"
+    }
+  ],
+  "samples": [],
+  "provides": [],
+  "requires": [
+    "demo.books.read@1"
+  ],
+  "id": "demo.planner",
+  "name": "学习计划",
+  "settings": [
+    {
+      "key": "pages",
+      "title": "每次阅读页数",
+      "type": "range",
+      "default": "20",
+      "min": 5,
+      "max": 100,
+      "step": 5
+    }
+  ]
+}

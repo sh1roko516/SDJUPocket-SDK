@@ -1,0 +1,85 @@
+/** Offline compiler. Reads TypeScript sources but never imports the plugin. */
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import ts from 'typescript'
+
+const root = dirname(fileURLToPath(import.meta.url))
+const config = join(root, 'tsconfig.json')
+const dist = resolve(root, '../../dist')
+const python = process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3')
+
+function checkTypes(entry) {
+  const { options, errors } = ts.parseJsonConfigFileContent(
+    JSON.parse(readFileSync(config, 'utf8')), ts.sys, root,
+  )
+  const sdk = join(root, 'src/index.ts')
+  const program = ts.createProgram([entry, sdk], options)
+  const diagnostics = [...errors, ...ts.getPreEmitDiagnostics(program)]
+  if (diagnostics.length) {
+    throw new Error(ts.formatDiagnostics(diagnostics, {
+      getCanonicalFileName: name => name, getCurrentDirectory: () => root, getNewLine: () => '\n',
+    }))
+  }
+  const file = program.getSourceFile(entry)
+  const checker = program.getTypeChecker()
+  const symbol = checker.getSymbolAtLocation(file)
+  const fn = symbol && checker.getExportsOfModule(symbol).find(item => item.name === 'invoke')
+  const api = checker.getSymbolAtLocation(program.getSourceFile(sdk))
+  const contract = checker.getExportsOfModule(api).find(item => item.name === 'Invoke')
+  const type = fn && checker.getTypeOfSymbolAtLocation(fn, file)
+  if (!type?.getCallSignatures().length || !checker.isTypeAssignableTo(type, checker.getDeclaredTypeOfSymbol(contract))) {
+    throw new Error('main.ts 必须导出符合 Invoke 的 invoke 函数')
+  }
+}
+
+async function compile(directory) {
+  const manifest = join(directory, 'manifest.json')
+  const entry = join(directory, 'main.ts')
+  if (!lstatSync(manifest).isFile() || lstatSync(manifest).size > 65536 || !lstatSync(entry).isFile()) {
+    throw new Error('请检查 main.ts、manifest.json 和清单大小')
+  }
+  const bytes = readFileSync(manifest)
+  const { format, id } = JSON.parse(bytes.toString('utf8'))
+  if (format !== 4) throw new Error('TypeScript 服务要求格式 4')
+  checkTypes(entry)
+  const result = await build({
+    entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral',
+    target: 'es2020', minify: true, legalComments: 'none', charset: 'utf8',
+    tsconfig: config, metafile: true, logLevel: 'silent',
+  })
+  const output = Object.values(result.metafile.outputs)
+  if (output.length !== 1 || output[0].imports.length || !output[0].exports.includes('invoke')) {
+    throw new Error('须生成单个无外部导入的 ES 模块，且导出 invoke')
+  }
+
+  // Validate the package before using its id as a path component.
+  const stage = mkdtempSync(join(tmpdir(), 'sdplugin-'))
+  try {
+    writeFileSync(join(stage, 'manifest.json'), bytes)
+    writeFileSync(join(stage, 'main.js'), result.outputFiles[0].contents)
+    const args = ['-B', resolve(root, '../plugin.py'), 'build', stage, '--out-dir', join(dist, 'platform-preview')]
+    const packed = spawnSync(python, args, { stdio: 'inherit' })
+    if (packed.error) throw packed.error
+    if (packed.status !== 0) throw new Error('插件清单或产物不符合要求')
+    const folder = /^(con|prn|aux|nul|(?:com|lpt)[0-9])\./.test(id) ? '_' + id : id
+    const destination = join(dist, 'typescript', folder)
+    mkdirSync(destination, { recursive: true })
+    for (const file of ['main.js', 'manifest.json']) copyFileSync(join(stage, file), join(destination, file))
+  } finally {
+    rmSync(stage, { recursive: true, force: true })
+  }
+}
+
+try {
+  const args = process.argv.slice(2)
+  for (const dir of args.length ? args : ['examples/demo.library', 'examples/demo.planner']) {
+    await compile(resolve(dir))
+  }
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
+}

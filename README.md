@@ -7,6 +7,11 @@
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.9.0，声明式 API 1–7 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
 | 在开发版试验服务选源或运行本地计算 | [插件平台预览](platform-preview/README.md) · [专注计划](platform-preview/examples/demo.focus) | 格式 1、2 只预览，格式 3 支持读取本插件设置并输出文本 |
+| 用 TypeScript 实现本地服务、跨插件调用、存储和事件 | [服务开发指南](platform-preview/typescript/README.md) · [两个独立示例](platform-preview/typescript/examples) | Dev 37，格式 4，`service@1` |
+
+## 让两个插件一起工作
+
+打开口袋电机 Dev 37，安装「书目服务」和「学习计划」。在学习计划的设置里选择书目服务作为推荐书目来源，再运行学习计划。默认每次阅读 20 页，运行两次后累计 40 页。用户可独立更换书目、调整阅读量或撤销来源选择。[从源码制作自己的服务插件](platform-preview/typescript/README.md)
 
 ## 试运行纯计算插件
 

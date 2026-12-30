@@ -261,5 +261,37 @@ class ComputeTest(unittest.TestCase):
                 plugin.validate(files(**(valid | change)))
 
 
+SERVICE = PREVIEW | {
+    "format": 4, "execution": "service@1",
+    "inputs": [{"capability": name, "title": "书目"} for name in BASE["requires"]],
+    "provides": ["demo.study.page@1"],
+    "samples": [{"capability": "demo.study.page@1", "preview": "学习"}],
+    "permissions": ["local.events", "local.storage"],
+}
+
+
+class ServiceTest(unittest.TestCase):
+    def test_service_permissions_and_dependencies(self):
+        for perms in ([], ["local.events"], ["local.storage"], SERVICE["permissions"]):
+            package = files(**(SERVICE | {"permissions": perms, "dependencies": {"demo.base": "1.2.0"}}))
+            self.assertEqual(plugin.validate(package), BASE["id"])
+        for example in ("demo.planner", "demo.library"):
+            manifest = ROOT / "typescript" / "examples" / example / "manifest.json"
+            raw = files() | {"manifest.json": manifest.read_bytes()}
+            self.assertEqual(plugin.validate(raw), example)
+
+    def test_cannot_coerce_versions_or_leave_inputs_and_samples_partial(self):
+        for change in ({"execution": "service@2"}, {"execution": "compute@1"}, {"format": 3},
+                       {"format": 5}, {"format": 4.0}, {"inputs": []}, {"samples": []},
+                       {"requires": BASE["requires"] + ["demo.books.read@2"]},
+                       {"provides": BASE["provides"] + ["demo.shelf@1"]},
+                       {"permissions": ["local.storage", "network.fetch"]},
+                       {"permissions": ["local.events", "local.events"]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                plugin.validate(files(**(SERVICE | change)))
+        with self.assertRaisesRegex(ValueError, r"U\+0000"):
+            plugin.validate(files(**SERVICE) | {"main.js": b"//\x00"})
+
+
 if __name__ == "__main__":
     unittest.main()

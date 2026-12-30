@@ -17,7 +17,8 @@ FIELDS = {
     "dependencies", "permissions", "entry",
 }
 EXTENDED_FIELDS = FIELDS | {"settings", "inputs", "samples"}
-FORMAT_FIELDS = {1: FIELDS, 2: EXTENDED_FIELDS, 3: EXTENDED_FIELDS | {"execution"}}
+EXECUTABLE_FIELDS = EXTENDED_FIELDS | {"execution"}
+FORMAT_FIELDS = {1: FIELDS, 2: EXTENDED_FIELDS, 3: EXECUTABLE_FIELDS, 4: EXECUTABLE_FIELDS}
 SETTING_KEY = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 RANGE_VALUE = re.compile(r"0|[1-9][0-9]{0,4}")
 SETTING_FIELDS = {"key", "title", "type", "default"}
@@ -152,7 +153,7 @@ def validate(files):
                           parse_int=unsigned_integer)
     if (not isinstance(manifest, dict) or type(manifest.get("format")) is not int
             or manifest["format"] not in FORMAT_FIELDS):
-        raise ValueError("format 必须是整数 1、2 或 3")
+        raise ValueError("format 必须是 1 至 4 的整数")
     if manifest.keys() != FORMAT_FIELDS[manifest["format"]]:
         raise ValueError("清单缺少必填字段或包含未知字段，请对照示例")
     if manifest["kind"] != "extension" or manifest["entry"] != "main.js":
@@ -175,14 +176,22 @@ def validate(files):
         check_version(minimum)
     if manifest["format"] >= 2:
         check_contributions(manifest)
+    if manifest["format"] >= 3 and b"\x00" in files["main.js"]:
+        raise ValueError("可执行插件的 main.js 不能包含原始 U+0000 字符")
     if manifest["format"] == 3:
-        if b"\x00" in files["main.js"]:
-            raise ValueError("格式 3 的 main.js 不能包含原始 U+0000 字符")
         if manifest["execution"] != "compute@1":
             raise ValueError("格式 3 的 execution 必须是 compute@1")
         for field in ("permissions", "dependencies", "provides", "requires", "inputs", "samples"):
             if manifest[field]:
                 raise ValueError(f"纯计算插件的 {field} 必须为空")
+    if manifest["format"] == 4:
+        if manifest["execution"] != "service@1":
+            raise ValueError("格式 4 的 execution 必须是 service@1")
+        if set(manifest["permissions"]) - {"local.storage", "local.events"}:
+            raise ValueError("格式 4 只支持 local.storage 和 local.events")
+        for field, source in (("inputs", "requires"), ("samples", "provides")):
+            if len(manifest[field]) != len(manifest[source]):
+                raise ValueError(f"格式 4 的 {field} 必须完整覆盖 {source}")
     return plugin_id
 
 
