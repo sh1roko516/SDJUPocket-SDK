@@ -1,0 +1,29 @@
+{
+  "format": 2,
+  "kind": "extension",
+  "id": "demo.campus",
+  "name": "校园任务",
+  "version": "1.0.0",
+  "provides": [
+    "demo.tasks.read@1"
+  ],
+  "requires": [],
+  "dependencies": {},
+  "permissions": [],
+  "entry": "main.js",
+  "settings": [
+    {
+      "key": "include_group",
+      "title": "包含小组任务",
+      "type": "toggle",
+      "default": "true"
+    }
+  ],
+  "inputs": [],
+  "samples": [
+    {
+      "capability": "demo.tasks.read@1",
+      "preview": "大学物理 · 实验报告，周五 18:00 截止"
+    }
+  ]
+}

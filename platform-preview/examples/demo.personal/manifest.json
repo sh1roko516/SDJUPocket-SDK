@@ -1,0 +1,29 @@
+{
+  "format": 2,
+  "kind": "extension",
+  "id": "demo.personal",
+  "name": "个人任务",
+  "version": "1.0.0",
+  "provides": [
+    "demo.tasks.read@1"
+  ],
+  "requires": [],
+  "dependencies": {},
+  "permissions": [],
+  "entry": "main.js",
+  "settings": [
+    {
+      "key": "list_name",
+      "title": "清单名称",
+      "type": "text",
+      "default": "个人计划"
+    }
+  ],
+  "inputs": [],
+  "samples": [
+    {
+      "capability": "demo.tasks.read@1",
+      "preview": "个人计划 · 整理读书笔记，周日 20:00 截止"
+    }
+  ]
+}

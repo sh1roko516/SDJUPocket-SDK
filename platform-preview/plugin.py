@@ -16,9 +16,15 @@ FIELDS = {
     "format", "kind", "id", "name", "version", "provides", "requires",
     "dependencies", "permissions", "entry",
 }
+EXTENDED_FIELDS = FIELDS | {"settings", "inputs", "samples"}
+SETTING_KEY = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+RANGE_VALUE = re.compile(r"0|[1-9][0-9]{0,4}")
+SETTING_FIELDS = {"key", "title", "type", "default"}
+SETTING_EXTRA = {"toggle": set(), "choice": {"options"}, "range": {"min", "max", "step"}, "text": set()}
 IDENTIFIER = re.compile(r"[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+")
 VERSION = re.compile(r"(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2}")
 MAJOR = re.compile(r"[1-9][0-9]{0,3}")
+WINDOWS_DEVICE = re.compile(r"con|prn|aux|nul|(?:com|lpt)[0-9]")
 
 
 def unique_object(pairs):
@@ -56,6 +62,83 @@ def check_list(key, values):
         raise ValueError(f"{key} 中不允许重复项")
 
 
+def check_label(value, field, limit=48):
+    if (not isinstance(value, str) or not value or value.strip() != value
+            or any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in value)
+            or len(value.encode("utf-16-le")) > 2 * limit):
+        raise ValueError(f"{field} 无效，请检查首尾空白、不可见字符或长度（最多 {limit} 个 UTF-16 单元）")
+
+
+def check_setting(item):
+    kind = item.get("type")
+    if not isinstance(kind, str) or kind not in SETTING_EXTRA:
+        raise ValueError("设置类型必须是 toggle、choice、range 或 text")
+    if item.keys() != SETTING_FIELDS | SETTING_EXTRA[kind]:
+        raise ValueError(f"{kind} 设置缺少必填字段或包含未知字段")
+    key, default = item["key"], item["default"]
+    if not isinstance(key, str) or not SETTING_KEY.fullmatch(key):
+        raise ValueError("设置 key 必须以小写字母开头，最长 32 位，只能使用小写字母、数字、下划线或连字符")
+    check_label(item["title"], f"{key}.title")
+    if not isinstance(default, str):
+        raise ValueError(f"{key}.default 必须是字符串")
+    if kind == "toggle" and default not in ("true", "false"):
+        raise ValueError(f"{key}.default 必须是 true 或 false 字符串")
+    if kind == "text" and default:
+        check_label(default, f"{key}.default", 80)
+    if kind == "choice":
+        options = item["options"]
+        if not isinstance(options, list) or not 2 <= len(options) <= 8:
+            raise ValueError(f"{key}.options 必须含 2 到 8 个选项")
+        for option in options:
+            check_label(option, f"{key}.options")
+        if len(set(options)) != len(options) or default not in options:
+            raise ValueError(f"{key} 选项须唯一且包含默认值")
+    if kind == "range":
+        low, high, step = item["min"], item["max"], item["step"]
+        if (any(type(v) is not int for v in (low, high, step))
+                or not 0 <= low < high <= 10000 or step <= 0
+                or (high - low) % step or (high - low) // step > 100):
+            raise ValueError(f"{key} 区间端点须为 0 至 10000 的递增整数，正整数步长均分区间且最多 100 步")
+        if (not RANGE_VALUE.fullmatch(default) or not low <= int(default) <= high
+                or (int(default) - low) % step):
+            raise ValueError(f"{key}.default 须为无前导零且位于刻度上的非负整数字符串")
+
+
+def check_contributions(manifest):
+    settings = manifest["settings"]
+    if not isinstance(settings, list) or len(settings) > 16:
+        raise ValueError("settings 必须是最多 16 项的数组")
+    keys = set()
+    for setting in settings:
+        if not isinstance(setting, dict):
+            raise ValueError("每项设置都必须是对象")
+        check_setting(setting)
+        if setting["key"] in keys:
+            raise ValueError("设置 key 重复")
+        keys.add(setting["key"])
+
+    for field, source, label, limit in (("inputs", "requires", "title", 48),
+                                        ("samples", "provides", "preview", 120)):
+        rows = manifest[field]
+        if not isinstance(rows, list) or len(rows) > 8:
+            raise ValueError(f"{field} 必须是最多 8 项的数组")
+        capabilities = set()
+        for row in rows:
+            if not isinstance(row, dict) or row.keys() != {"capability", label}:
+                raise ValueError(f"{field} 每项必须且只能包含 capability 和 {label}")
+            cap = row["capability"]
+            if cap not in manifest[source] or cap in capabilities:
+                raise ValueError(f"{field} 中的能力必须已在 {source} 中声明且不可重复")
+            check_label(row[label], f"{field}.{label}", limit)
+            capabilities.add(cap)
+
+
+def unsigned_integer(value):
+    if value.startswith("-"):
+        raise ValueError("清单不接受带负号的整数")
+    return int(value)
+
+
 def validate(files):
     for filename, limit in LIMITS.items():
         if len(files[filename]) > limit:
@@ -64,21 +147,19 @@ def validate(files):
         if text.startswith("\ufeff") or not text.strip():
             raise ValueError(f"{filename} 不可为空或带 BOM")
 
-    manifest = json.loads(files["manifest.json"].decode("utf-8"), object_pairs_hook=unique_object)
-    if not isinstance(manifest, dict) or manifest.keys() != FIELDS:
+    manifest = json.loads(files["manifest.json"].decode("utf-8"), object_pairs_hook=unique_object,
+                          parse_int=unsigned_integer)
+    if (not isinstance(manifest, dict) or type(manifest.get("format")) is not int
+            or manifest["format"] not in (1, 2)):
+        raise ValueError("format 必须是整数 1 或 2")
+    if manifest.keys() != (EXTENDED_FIELDS if manifest["format"] == 2 else FIELDS):
         raise ValueError("清单缺少必填字段或包含未知字段，请对照示例")
-    if type(manifest["format"]) is not int or manifest["format"] != 1:
-        raise ValueError("format 必须是整数 1")
     if manifest["kind"] != "extension" or manifest["entry"] != "main.js":
         raise ValueError("kind 必须是 extension，entry 必须是 main.js")
     plugin_id = manifest["id"]
     if not identifier(plugin_id) or plugin_id.startswith(("host.", "official.")):
         raise ValueError("插件标识无效或属于保留名称")
-    name = manifest["name"]
-    if (not isinstance(name, str) or not name or name.strip() != name
-            or any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in name)
-            or len(name.encode("utf-16-le")) > 96):
-        raise ValueError("显示名称无效，请检查首尾空白、不可见字符或长度")
+    check_label(manifest["name"], "显示名称")
     check_version(manifest["version"])
     for field in ("provides", "requires", "permissions"):
         check_list(field, manifest[field])
@@ -91,6 +172,8 @@ def validate(files):
         if not identifier(dependency) or dependency == plugin_id:
             raise ValueError("依赖标识无效或指向插件自身")
         check_version(minimum)
+    if manifest["format"] == 2:
+        check_contributions(manifest)
     return plugin_id
 
 
@@ -118,6 +201,12 @@ def pack(files):
 def build(directory):
     files = {name: read_limited(directory / name, limit) for name, limit in LIMITS.items()}
     return validate(files), pack(files)
+
+
+def package_name(plugin_id):
+    # Keep builds portable. No valid ID starts with "_", so escaped names cannot collide.
+    prefix = "_" if WINDOWS_DEVICE.fullmatch(plugin_id.partition(".")[0]) else ""
+    return f"{prefix}{plugin_id}.sdplugin"
 
 
 def inspect_package(path):
@@ -160,13 +249,15 @@ def main():
     try:
         if args.command == "build":
             plugin_id, data = build(args.path)
-            output = args.out_dir / f"{plugin_id}.sdplugin"
+            output = args.out_dir / package_name(plugin_id)
             save(output, data)
             print(output)
         elif args.path.is_dir():
             plugin_id, data = build(args.path)
         else:
             plugin_id, data = inspect_package(args.path)
+    except NotImplementedError:
+        parser.error("不支持此 ZIP 版本或特性，请用预览工具重新打包")
     except (OSError, ValueError, RecursionError, zipfile.BadZipFile) as error:
         parser.error(str(error))
     print(f"{plugin_id}  SHA-256 {hashlib.sha256(data).hexdigest()}")

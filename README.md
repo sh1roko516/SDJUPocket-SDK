@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 用已授权的课程、作业或考试摘要制作卡片和页面 | [组件工具](sdk/README.md) · [模板](sdk/examples) · [API 参考](sdk/API.md) | SDK 0.9.0，声明式 API 1–7 |
 | 把学校返回的内容转换为统一数据模型 | [独立工程模板](school-starter/README.md) · [学校适配器接口](adapter-api/README.md) | JVM `adapter-api` 0.2.0 |
-| 在开发版试验能力注册和插件依赖 | [插件平台预览](platform-preview/README.md) · [四个示例](platform-preview/examples) | 预览格式 1，仅校验与管理，尚不执行脚本 |
+| 在开发版试验插件设置、能力依赖和服务选源 | [插件平台预览](platform-preview/README.md) · [七个示例](platform-preview/examples) | 格式 1 和 2，支持静态试读，尚不执行脚本 |
 
 ## 制作第一张卡片
 
