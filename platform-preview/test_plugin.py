@@ -15,8 +15,8 @@ import plugin
 
 ROOT = Path(__file__).resolve().parent
 EXAMPLES = ROOT / "examples"
-STUDY = EXAMPLES / "demo.study-page"
-BASE = json.loads((STUDY / "manifest.json").read_text(encoding="utf-8"))
+CHAOXING_PAGE = EXAMPLES / "demo.chaoxing-page"
+BASE = json.loads((CHAOXING_PAGE / "manifest.json").read_text(encoding="utf-8"))
 
 
 def files(**overrides):
@@ -27,6 +27,12 @@ def files(**overrides):
 
 
 class PreviewTest(unittest.TestCase):
+    def test_chaoxing_static_examples_share_preview_capability(self):
+        source = json.loads((EXAMPLES / "demo.chaoxing-source/manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual((BASE["format"], source["format"]), (1, 1))
+        self.assertEqual(BASE["requires"], ["campus.chaoxing.read@1"])
+        self.assertEqual(source["provides"], BASE["requires"])
+
     def test_examples_can_be_rebuilt_and_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
             for source in EXAMPLES.iterdir():
@@ -45,7 +51,7 @@ class PreviewTest(unittest.TestCase):
 
     def test_limits_and_reserved_dependency(self):
         valid = files(name="🌱" * 24, version="0.9999.0",
-                      dependencies={"official.study": "0.0.0"},
+                      dependencies={"official.chaoxing": "0.0.0"},
                       provides=["a." + "b" * 78 + "@9999"])
         valid["manifest.json"] = valid["manifest.json"].ljust(64 * 1024)
         valid["main.js"] = valid["main.js"].ljust(128 * 1024)
@@ -57,8 +63,8 @@ class PreviewTest(unittest.TestCase):
     def test_invalid_fields(self):
         bad = [
             {"format": True}, {"format": 1.0}, {"kind": "declarative"}, {"entry": "../main.js"},
-            {"extra": 1}, {"id": "demo"}, {"id": "demo..study"}, {"id": "demo.1a"},
-            {"id": "official.study"}, {"id": "host.study"}, {"id": "a." + "b" * 79},
+            {"extra": 1}, {"id": "demo"}, {"id": "demo..chaoxing"}, {"id": "demo.1a"},
+            {"id": "official.chaoxing"}, {"id": "host.chaoxing"}, {"id": "a." + "b" * 79},
             {"name": "🌱" * 25}, {"name": "\ud800"}, {"name": "ab\u202ec"}, {"name": "a\tb"},
             {"name": "a\u2028b"}, {"name": " 学习"}, {"name": "学习 "}, {"name": ""}, {"version": "01.0.0"},
             {"version": "0.0.10000"}, {"provides": ["invalid"]}, {"requires": ["demo.x@01"]},
@@ -110,9 +116,9 @@ class PreviewTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(prefix="preview sdk ") as tmp:
             archive = Path(tmp) / f"{BASE['id']}.sdplugin"
-            report = run("build", STUDY, "--out-dir", tmp)
+            report = run("build", CHAOXING_PAGE, "--out-dir", tmp)
             self.assertIn(run("check", archive), report)
-            self.assertEqual(run("check", STUDY), run("check", archive))
+            self.assertEqual(run("check", CHAOXING_PAGE), run("check", archive))
 
     def test_portable_package_names_preserve_plugin_id(self):
         for base in ("con", "prn", "aux", "nul", "com0", "com1", "lpt9"):
@@ -254,7 +260,7 @@ class ComputeTest(unittest.TestCase):
     def test_only_local_settings_allowed(self):
         valid = COMPUTE | {"settings": [TOGGLE, CHOICE, RANGE, TEXT]}
         self.assertEqual(plugin.validate(files(**valid)), BASE["id"])
-        for change in ({"permissions": ["study.read"]}, {"dependencies": {"demo.source": "1.0.0"}},
+        for change in ({"permissions": ["chaoxing.records.read"]}, {"dependencies": {"demo.source": "1.0.0"}},
                        {"provides": ["demo.source@1"]}, {"requires": ["demo.source@1"]},
                        {"inputs": [{"capability": "demo.source@1", "title": "来源"}]},
                        {"samples": [{"capability": "demo.source@1", "preview": "内容"}]},
@@ -267,8 +273,8 @@ class ComputeTest(unittest.TestCase):
 SERVICE = PREVIEW | {
     "format": 4, "execution": "service@1",
     "inputs": [{"capability": name, "title": "书目"} for name in BASE["requires"]],
-    "provides": ["demo.study.page@1"],
-    "samples": [{"capability": "demo.study.page@1", "preview": "学习"}],
+    "provides": ["demo.chaoxing.page@1"],
+    "samples": [{"capability": "demo.chaoxing.page@1", "preview": "学习"}],
     "permissions": ["local.events", "local.storage"],
 }
 
@@ -335,23 +341,23 @@ class SessionTest(unittest.TestCase):
 PAGE = SERVICE | {"format": 6, "execution": "page@1", "requests": []}
 
 
-class StudyTest(unittest.TestCase):
-    capability = "study.records.read@1"
+class ChaoxingTest(unittest.TestCase):
+    capability = "chaoxing.records.read@1"
     provider = PAGE | {
-        "permissions": ["chaoxing.study.read"], "dependencies": {}, "requires": [], "inputs": [],
+        "permissions": ["chaoxing.account.read"], "dependencies": {}, "requires": [], "inputs": [],
         "provides": [capability], "samples": [{"capability": capability, "preview": "待交作业和考试"}],
     }
     reader = PAGE | {
-        "permissions": ["study.read"], "dependencies": {}, "provides": [], "samples": [],
+        "permissions": ["chaoxing.records.read"], "dependencies": {}, "provides": [], "samples": [],
         "requires": [capability], "inputs": [{"capability": capability, "title": "学习记录"}],
     }
 
-    def test_roles_are_exclusive_and_cover_only_the_study_service(self):
+    def test_roles_are_exclusive_and_cover_only_the_chaoxing_service(self):
         for role in (self.reader, self.provider):
             self.assertEqual(plugin.validate(files(**role)), BASE["id"])
             self.assertEqual(plugin.validate(files(**role), signed=True), BASE["id"])
             for change in ({"permissions": []}, {"permissions": ["local.storage"]},
-                           {"permissions": ["study.read", "chaoxing.study.read"]},
+                           {"permissions": ["chaoxing.records.read", "chaoxing.account.read"]},
                            {"permissions": role["permissions"] + ["local.events"]},
                            {"dependencies": {"demo.other": "1.0.0"}},
                            {"requests": [REQUEST]}, {"requires": [], "provides": [], "samples": [], "inputs": []},
@@ -362,11 +368,11 @@ class StudyTest(unittest.TestCase):
                 with self.subTest(role=role["permissions"], change=change), self.assertRaises(ValueError):
                     plugin.validate(files(**(role | change)))
 
-    def test_study_capability_and_permissions_are_reserved_for_executable_pages(self):
+    def test_chaoxing_capability_and_permissions_are_reserved_for_executable_pages(self):
         for old in (BASE, BASE | PREVIEW):
-            self.assertEqual(plugin.validate(files(**(old | {"permissions": ["study.read"]}))), BASE["id"])
+            self.assertEqual(plugin.validate(files(**(old | {"permissions": ["chaoxing.records.read"]}))), BASE["id"])
         for old in (COMPUTE, SERVICE, QUERY):
-            for changes in ({"permissions": ["chaoxing.study.read"]}, {"permissions": ["study.read"]},
+            for changes in ({"permissions": ["chaoxing.account.read"]}, {"permissions": ["chaoxing.records.read"]},
                             {"provides": [self.capability]}, {"requires": [self.capability]}):
                 with self.subTest(version=old["format"], changes=changes), self.assertRaisesRegex(ValueError, "学习记录"):
                     plugin.validate(files(**(old | changes)))
@@ -398,7 +404,7 @@ class PageTest(unittest.TestCase):
         cli = [sys.executable, "-B", "-I", "-S", ROOT / "plugin.py"]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / plugin.package_name(BASE["id"])
-            report = subprocess.check_output([*cli, "build", STUDY, "--out-dir", tmp])
+            report = subprocess.check_output([*cli, "build", CHAOXING_PAGE, "--out-dir", tmp])
             self.assertIn(subprocess.check_output([*cli, "check", path]), report)
             for args in (["keygen", Path(tmp) / "dev.pem", "--no-password"], ["check", path]):
                 path.write_bytes(b"SDPAGES1" + bytes(200))
@@ -529,7 +535,7 @@ class SignedPageTest(unittest.TestCase):
     def test_signature_does_not_replace_zip_or_manifest_validation(self):
         plugin.keygen(self.key, None)
         with self.assertRaisesRegex(ValueError, "page@1"):
-            plugin.build(STUDY, sign_key=self.key)
+            plugin.build(CHAOXING_PAGE, sign_key=self.key)
         for payload in (plugin.pack(files()), plugin.pack(files(**QUERY)), plugin.pack(files(**PAGE)) + b"extra",
                         plugin.pack(files(**(PAGE | {"execution": "service@1"})))):
             self.archive.write_bytes(plugin._sign_payload(payload, self.key, None))

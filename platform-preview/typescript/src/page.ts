@@ -5,15 +5,21 @@ import type { Context, Input, Invoke, Plugin } from './index'
 interface NodeLabel {
   readonly id: string
   readonly label: string
-  readonly hint?: string
 }
 type Interactive = { readonly enabled?: 0 | 1 }
-export type PageNode = NodeLabel & (
+type Selection = Interactive & { readonly options: readonly string[], readonly selected: number }
+type StandardNode = { readonly hint?: string } & (
   | { readonly type: 'text' }
+  | { readonly type: 'record', readonly detail?: string, readonly badge?: string, readonly tone?: 'normal' | 'urgent' }
   | { readonly type: 'progress', readonly value: number }
   | (Interactive & { readonly type: 'button' })
   | (Interactive & { readonly type: 'toggle', readonly checked: 0 | 1 })
-  | (Interactive & { readonly type: 'choice', readonly options: readonly string[], readonly selected: number })
+  | (Selection & { readonly type: 'choice' })
+  | (Selection & { readonly type: 'tabs' })
+)
+export type PageNode = NodeLabel & (
+  | StandardNode
+  | { readonly type: 'metrics', readonly labels: readonly string[], readonly values: readonly string[] }
 )
 
 export interface PageSection {
@@ -58,12 +64,18 @@ function only(value: object, keys: readonly string[]) {
   check(Object.keys(value).every(key => keys.includes(key)), 'fields')
 }
 
+// Host updates live outside the node ID namespace and require a complete frame.
+function hostUpdate(target: string) {
+  return target === '@tick' || target === '@refresh'
+}
+
 function readEvent(payload: string): PageEvent {
   const event: PageEvent = JSON.parse(payload)
   only(event, ['state', 'target', 'value'])
   checkState(event.state)
   check(typeof event.target === 'string' && typeof event.value === 'string', 'event')
   if (event.target === '') check(event.state === '' && event.value === '', 'initial event')
+  else if (hostUpdate(event.target)) check(event.value === '', 'host event')
   else check(id.test(event.target) && /^(?:[0-3])?$/.test(event.value), 'event')
   return Object.freeze(event)
 }
@@ -78,7 +90,7 @@ function list<T>(items: readonly T[], max: number): readonly T[] {
   return items
 }
 
-function checkFrame(raw: string, initial: boolean) {
+function checkFrame(raw: string, requireRender: boolean) {
   check(raw.length <= 16384 && utf8Size(raw) <= 16384, 'frame size')
   const fields = ['id', 'type', 'label', 'hint']
   const interactive = [...fields, 'enabled']
@@ -95,11 +107,22 @@ function checkFrame(raw: string, initial: boolean) {
   function node(item: PageNode) {
     check(++count <= 96, 'node count')
     unique(item.id)
-    label(item.label, 64)
-    if ('hint' in item) label(item.hint!, 160, true)
+    label(item.label, item.type === 'record' ? 256 : 64)
+    if ('hint' in item) label(item.hint!, item.type === 'record' ? 256 : 160, true)
     if ('enabled' in item) check(item.enabled === 0 || item.enabled === 1, 'enabled')
     switch (item.type) {
       case 'text': return only(item, fields)
+      case 'record':
+        only(item, [...fields, 'detail', 'badge', 'tone'])
+        if ('detail' in item) label(item.detail!, 256, true)
+        if ('badge' in item) label(item.badge!, 256, true)
+        if ('tone' in item) check(item.tone === 'normal' || item.tone === 'urgent', 'tone')
+        return
+      case 'metrics':
+        only(item, ['id', 'type', 'label', 'labels', 'values'])
+        for (const name of list(item.labels, 3)) label(name, 16)
+        for (const value of list(item.values, 3)) label(value, 24)
+        return check(item.labels.length >= 2 && item.labels.length === item.values.length, 'metrics')
       case 'button': return only(item, interactive)
       case 'progress':
         only(item, [...fields, 'value'])
@@ -108,6 +131,7 @@ function checkFrame(raw: string, initial: boolean) {
         only(item, [...interactive, 'checked'])
         return check(item.checked === 0 || item.checked === 1, 'checked')
       case 'choice':
+      case 'tabs':
         only(item, [...interactive, 'options', 'selected'])
         for (const option of list(item.options, 4)) label(option, 16)
         check(item.options.length >= 2 && new Set(item.options).size === item.options.length, 'options')
@@ -126,7 +150,7 @@ function checkFrame(raw: string, initial: boolean) {
       list(section.nodes, 16).forEach(node)
     }
   } else {
-    check(frame.op === 'patch' && !initial, 'patch')
+    check(frame.op === 'patch' && !requireRender, 'patch')
     only(frame, ['op', 'changes', 'state'])
     list(frame.changes, 96).forEach(node)
   }
@@ -150,7 +174,7 @@ export function definePage(page: PagePlugin): PageInvoke {
       async run(context) {
         const event = readEvent(input.payload)
         const frame = JSON.stringify(await page.render(context, event))
-        checkFrame(frame, event.target === '')
+        checkFrame(frame, event.target === '' || hostUpdate(event.target))
         return frame
       },
     })

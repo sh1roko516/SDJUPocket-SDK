@@ -1,5 +1,5 @@
 /** TypeScript surface for the service@1 contract. No DOM, Node or native bindings. */
-import { decodeSnapshot, studyRecords, type StudyReply, type StudyRequest } from './study'
+import { decodeSnapshot, chaoxingRecords, type ChaoxingReply, type ChaoxingRequest } from './chaoxing'
 
 export type Input = {
   readonly settings: Readonly<Record<string, string>>
@@ -35,9 +35,9 @@ export interface Context {
     /** The host binds this operation to an approved school account. The caller only receives body text. */
     query(session: string, operation: string, params: Readonly<Record<string, string>>): Promise<string>
   }
-  readonly learning: {
+  readonly chaoxing: {
     /** Provider only. A missing authorized snapshot is distinct from an empty list. */
-    read(request: StudyRequest): Promise<StudyReply | null>
+    read(request: ChaoxingRequest): Promise<ChaoxingReply | null>
   }
   call<Q, R>(service: Service<Q, R>, request: NoInfer<Q>): Promise<R>
 }
@@ -94,10 +94,10 @@ function connect(settings: Input['settings'], exchange: Exchange): Context {
         return text
       },
     },
-    learning: {
+    chaoxing: {
       async read(request) {
-        const query = studyRecords.request(request)
-        const text = await send({ op: 'learning', section: query.section, offset: String(query.offset) })
+        const query = chaoxingRecords.request(request)
+        const text = await send({ op: 'chaoxing', ...query, offset: String(query.offset) })
         return text === null ? null : decodeSnapshot(query, text)
       },
     },

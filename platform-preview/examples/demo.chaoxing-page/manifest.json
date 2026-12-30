@@ -1,16 +1,16 @@
 {
   "format": 1,
   "kind": "extension",
-  "id": "demo.study-page",
+  "id": "demo.chaoxing-page",
   "name": "学习页面示例",
   "version": "1.0.0",
   "provides": [],
   "requires": [
-    "campus.study.read@1"
+    "campus.chaoxing.read@1"
   ],
   "dependencies": {},
   "permissions": [
-    "campus.study.read"
+    "campus.chaoxing.read"
   ],
   "entry": "main.js"
 }

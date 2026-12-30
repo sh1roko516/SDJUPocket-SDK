@@ -1,19 +1,27 @@
 import type { Service } from './index'
 
-export type StudyRequest =
+export type ChaoxingOrder = 'deadline' | 'course'
+export type ChaoxingFilter = 'all' | 'urgent'
+export type ChaoxingRequest =
   | { readonly section: 'summary', readonly offset: 0 }
-  | { readonly section: 'courses' | 'assignments' | 'exams', readonly offset: number }
+  | { readonly section: 'courses' | 'exams', readonly offset: number }
+  | {
+      readonly section: 'assignments'
+      readonly offset: number
+      readonly order?: ChaoxingOrder
+      readonly filter?: ChaoxingFilter
+    }
 
-export type StudyCount =
+export type ChaoxingCount =
   | { readonly status: 'ok', readonly count: number }
   | { readonly status: 'changed' | 'unavailable', readonly count: null }
 
-export interface StudyCourse {
+export interface ChaoxingCourse {
   readonly id: string
   readonly name: string
 }
 
-export interface StudyAssignment {
+export interface ChaoxingAssignment {
   readonly title: string
   readonly course: string
   readonly courseId: string | null
@@ -21,38 +29,38 @@ export interface StudyAssignment {
   readonly approximateDeadline: boolean
 }
 
-export interface StudyExam {
+export interface ChaoxingExam {
   readonly title: string
   readonly course: string
   readonly time: string
   readonly status: string
 }
 
-export interface StudySummary {
+export interface ChaoxingSummary {
   readonly section: 'summary'
   readonly offset: 0
   readonly fetchedAt: number
-  readonly courses: StudyCount
-  readonly assignments: StudyCount
-  readonly exams: StudyCount
+  readonly courses: ChaoxingCount
+  readonly assignments: ChaoxingCount
+  readonly exams: ChaoxingCount
 }
 
-type Page<S, T> = StudyCount & {
+type Page<S, T> = ChaoxingCount & {
   readonly section: S
   readonly offset: number
   readonly items: readonly T[]
   readonly next: number | null
 }
 
-export type StudyPage =
-  | Page<'courses', StudyCourse>
-  | Page<'assignments', StudyAssignment>
-  | Page<'exams', StudyExam>
+export type ChaoxingPage =
+  | Page<'courses', ChaoxingCourse>
+  | Page<'assignments', ChaoxingAssignment>
+  | Page<'exams', ChaoxingExam>
 
-export type StudyReply = StudySummary | StudyPage
+export type ChaoxingReply = ChaoxingSummary | ChaoxingPage
 
 function check(ok: unknown): asserts ok {
-  if (!ok) throw new TypeError('Invalid study record')
+  if (!ok) throw new TypeError('Invalid chaoxing record')
 }
 
 function record(value: unknown): asserts value is Record<string, unknown> {
@@ -75,7 +83,7 @@ function text(value: unknown, optional = false, limit = 256): string {
   return value
 }
 
-function count(value: unknown): StudyCount {
+function count(value: unknown): ChaoxingCount {
   fields(value, ['status', 'count'])
   const { status } = value
   if (status === 'ok') return { status, count: integer(value.count) }
@@ -83,12 +91,12 @@ function count(value: unknown): StudyCount {
   return { status, count: null }
 }
 
-function course(value: unknown): StudyCourse {
+function course(value: unknown): ChaoxingCourse {
   fields(value, ['id', 'name'])
   return { id: text(value.id, false, 96), name: text(value.name) }
 }
 
-function assignment(value: unknown): StudyAssignment {
+function assignment(value: unknown): ChaoxingAssignment {
   fields(value, ['title', 'course', 'courseId', 'deadline', 'approximateDeadline'])
   check(typeof value.approximateDeadline === 'boolean')
   return {
@@ -98,7 +106,7 @@ function assignment(value: unknown): StudyAssignment {
   }
 }
 
-function exam(value: unknown): StudyExam {
+function exam(value: unknown): ChaoxingExam {
   fields(value, ['title', 'course', 'time', 'status'])
   return {
     title: text(value.title), course: text(value.course, true),
@@ -106,18 +114,35 @@ function exam(value: unknown): StudyExam {
   }
 }
 
-function request(value: unknown): StudyRequest {
-  fields(value, ['section', 'offset'])
+function request(value: unknown): ChaoxingRequest {
+  record(value)
   const { section, offset } = value
+  if (section === 'assignments') {
+    const keys = ['section', 'offset']
+    const options: { order?: ChaoxingOrder, filter?: ChaoxingFilter } = {}
+    if ('order' in value) {
+      check(value.order === 'deadline' || value.order === 'course')
+      options.order = value.order
+      keys.push('order')
+    }
+    if ('filter' in value) {
+      check(value.filter === 'all' || value.filter === 'urgent')
+      options.filter = value.filter
+      keys.push('filter')
+    }
+    fields(value, keys)
+    return { section, offset: integer(offset), ...options }
+  }
+  fields(value, ['section', 'offset'])
   if (section === 'summary') {
     check(offset === 0)
     return { section, offset }
   }
-  check(section === 'courses' || section === 'assignments' || section === 'exams')
+  check(section === 'courses' || section === 'exams')
   return { section, offset: integer(offset) }
 }
 
-function reply(value: unknown, query?: StudyRequest): StudyReply {
+function reply(value: unknown, query?: ChaoxingRequest): ChaoxingReply {
   record(value)
   const { section, offset } = request({ section: value.section, offset: value.offset })
   if (query) check(section === query.section && offset === query.offset)
@@ -147,13 +172,13 @@ function reply(value: unknown, query?: StudyRequest): StudyReply {
 }
 
 /** The private host exchange omits the section and offset echoed by the public service. */
-export function decodeSnapshot(query: StudyRequest, raw: string): StudyReply {
+export function decodeSnapshot(query: ChaoxingRequest, raw: string): ChaoxingReply {
   const value: unknown = JSON.parse(raw)
   record(value)
   check(!('section' in value || 'offset' in value))
-  return reply({ ...query, ...value }, query)
+  return reply({ section: query.section, offset: query.offset, ...value }, query)
 }
 
-export const studyRecords: Service<StudyRequest, StudyReply> = {
-  capability: 'study.records.read@1', request, reply,
+export const chaoxingRecords: Service<ChaoxingRequest, ChaoxingReply> = {
+  capability: 'chaoxing.records.read@1', request, reply,
 }
