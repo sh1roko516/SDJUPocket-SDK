@@ -2,6 +2,12 @@
 
 ## 未发布
 
+### 学习记录服务
+
+- Dev 41 的格式 6 页面可单独申请 `chaoxing.study.read` 提供学习记录，或单独申请 `study.read` 使用所选来源。构建与检查均核对权限、依赖、输入和服务方向。格式 1、2 继续仅作静态预览。
+- 新增 `ctx.learning.read` 和 [`@sdjupocket/sdk/study`](platform-preview/typescript/src/study.ts)。适配器读取宿主授权的快照，使用者通过 `study.records.read@1` 获取摘要与分页记录。两端核对分区、偏移、状态、字段和下一页位置，区分空列表与不可用来源。
+- TypeScript 编译器支持 `--readable` 和 `--out-dir`，可在独立组件工程内生成便于审阅的入口、清单和可复现安装包。新增权限隔离、无快照、撤权、错误响应与分页边界测试。
+
 ### 页面插件签名
 
 - Dev 40 的格式 6 页面可使用 `keygen` 创建专用 P-256 私钥，通过 `build --sign-key` 对原始 ZIP 和公钥头签名。支持环境变量口令加密，只有显式选择 `--no-password` 才创建明文测试私钥，拒绝覆盖已有文件。

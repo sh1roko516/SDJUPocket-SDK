@@ -335,6 +335,43 @@ class SessionTest(unittest.TestCase):
 PAGE = SERVICE | {"format": 6, "execution": "page@1", "requests": []}
 
 
+class StudyTest(unittest.TestCase):
+    capability = "study.records.read@1"
+    provider = PAGE | {
+        "permissions": ["chaoxing.study.read"], "dependencies": {}, "requires": [], "inputs": [],
+        "provides": [capability], "samples": [{"capability": capability, "preview": "待交作业和考试"}],
+    }
+    reader = PAGE | {
+        "permissions": ["study.read"], "dependencies": {}, "provides": [], "samples": [],
+        "requires": [capability], "inputs": [{"capability": capability, "title": "学习记录"}],
+    }
+
+    def test_roles_are_exclusive_and_cover_only_the_study_service(self):
+        for role in (self.reader, self.provider):
+            self.assertEqual(plugin.validate(files(**role)), BASE["id"])
+            self.assertEqual(plugin.validate(files(**role), signed=True), BASE["id"])
+            for change in ({"permissions": []}, {"permissions": ["local.storage"]},
+                           {"permissions": ["study.read", "chaoxing.study.read"]},
+                           {"permissions": role["permissions"] + ["local.events"]},
+                           {"dependencies": {"demo.other": "1.0.0"}},
+                           {"requests": [REQUEST]}, {"requires": [], "provides": [], "samples": [], "inputs": []},
+                           {"permissions": (self.provider if role == self.reader else self.reader)["permissions"]},
+                           {"requires": role["requires"] + BASE["requires"], "inputs": role["inputs"] + SERVICE["inputs"]},
+                           {"provides": role["provides"] + SERVICE["provides"], "samples": role["samples"] + SERVICE["samples"]},
+                           {"inputs": []} if role == self.reader else {"samples": []}):
+                with self.subTest(role=role["permissions"], change=change), self.assertRaises(ValueError):
+                    plugin.validate(files(**(role | change)))
+
+    def test_study_capability_and_permissions_are_reserved_for_executable_pages(self):
+        for old in (BASE, BASE | PREVIEW):
+            self.assertEqual(plugin.validate(files(**(old | {"permissions": ["study.read"]}))), BASE["id"])
+        for old in (COMPUTE, SERVICE, QUERY):
+            for changes in ({"permissions": ["chaoxing.study.read"]}, {"permissions": ["study.read"]},
+                            {"provides": [self.capability]}, {"requires": [self.capability]}):
+                with self.subTest(version=old["format"], changes=changes), self.assertRaisesRegex(ValueError, "学习记录"):
+                    plugin.validate(files(**(old | changes)))
+
+
 class PageTest(unittest.TestCase):
     def test_native_page_with_or_without_school_data(self):
         manifest = ROOT / "typescript" / "examples" / "demo.checklist" / "manifest.json"

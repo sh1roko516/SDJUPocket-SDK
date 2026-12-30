@@ -11,7 +11,8 @@
     "types": [],
     "paths": {
       "@sdjupocket/sdk": ["./src/index.ts"],
-      "@sdjupocket/sdk/page": ["./src/page.ts"]
+      "@sdjupocket/sdk/page": ["./src/page.ts"],
+      "@sdjupocket/sdk/study": ["./src/study.ts"]
     }
   },
   "include": ["src", "examples"]

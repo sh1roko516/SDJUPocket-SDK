@@ -8,10 +8,10 @@ import { build } from 'esbuild'
 
 // Only the trusted SDK itself runs here. Plugin sources stay on the compiler side.
 const sdk = await build({
-  stdin: { contents: "export * from './src/index'; export * from './src/page'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/index'; export * from './src/page'; export * from './src/study'", resolveDir: process.cwd() },
   bundle: true, write: false, format: 'esm',
 })
-const { definePage, definePlugin, serve, ServiceError } = await import(
+const { definePage, definePlugin, serve, ServiceError, studyRecords } = await import(
   'data:text/javascript;base64,' + Buffer.from(sdk.outputFiles[0].contents).toString('base64')
 )
 const run = { kind: 'run', settings: { pages: '20' }, capability: '', payload: '' }
@@ -62,6 +62,88 @@ test('school queries send just the declared operation and serialized parameters'
   }), body)
   await assert.rejects(invoke(run, () => ok(null)), { code: 'missing_reply' })
   await assert.rejects(invoke(run, () => '{"ok":false,"error":"revoked"}'), { code: 'revoked' })
+})
+
+const summary = { section: 'summary', offset: 0 }
+const snapshot = {
+  fetchedAt: 1767225600000, courses: { status: 'ok', count: 2 },
+  assignments: { status: 'unavailable', count: null }, exams: { status: 'changed', count: null },
+}
+const courses = { section: 'courses', offset: 17 }
+const records = { status: 'ok', count: 19, items: [{ id: '1', name: '机电设计' }], next: 18 }
+
+test('learning sends only the section and decimal offset, preserving empty, missing and denied results', async () => {
+  const read = (query, exchange) => definePlugin({
+    run: async ctx => JSON.stringify(await ctx.learning.read(query)),
+  })(run, exchange)
+  for (const [query, value] of [
+    [summary, snapshot], [courses, records],
+    [courses, { status: 'ok', count: 0, items: [], next: null }],
+    [courses, { status: 'unavailable', count: null, items: [], next: null }],
+  ]) {
+    const result = await read(query, raw => {
+      assert.deepEqual(JSON.parse(raw), { op: 'learning', section: query.section, offset: String(query.offset) })
+      return ok(JSON.stringify(value))
+    })
+    assert.deepEqual(JSON.parse(result), { ...query, ...value })
+  }
+  assert.equal(await read(summary, () => ok(null)), 'null')
+  await assert.rejects(read(summary, () => '{"ok":false,"error":"revoked"}'), { code: 'revoked' })
+  for (const bad of [null, [], { ...summary, ...snapshot }, { ...snapshot, cookie: 'unexpected' }]) {
+    await assert.rejects(read(summary, () => ok(JSON.stringify(bad))), TypeError)
+  }
+  for (const bad of [null, [], {}, 'courses', { ...summary, offset: 1 }, { ...courses, section: 'credentials' },
+    { ...courses, account: '1' }, ...[-1, 1.5, 1001, '17', false, null].map(offset => ({ ...courses, offset }))]) {
+    await assert.rejects(read(bad, () => assert.fail('unexpected exchange')), TypeError)
+  }
+})
+
+test('study service binds section and offset to the request on both sides of the call', async () => {
+  const input = { capability: 'study.records.read@1', payload: JSON.stringify(courses) }
+  const read = value => definePlugin({
+    run: async ctx => JSON.stringify(await ctx.call(studyRecords, courses)),
+  })(run, raw => {
+    assert.deepEqual(JSON.parse(raw), { op: 'call', ...input })
+    return ok(JSON.stringify(value))
+  })
+  const page = { ...courses, ...records }
+  assert.deepEqual(JSON.parse(await serve(studyRecords, input, () => page)), page)
+  assert.deepEqual(JSON.parse(await read(page)), page)
+  for (const wrong of [{ ...summary, ...snapshot }, { ...page, offset: 16, next: 17 }, { ...page, section: 'exams' }]) {
+    await assert.rejects(serve(studyRecords, input, () => wrong), TypeError)
+    await assert.rejects(read(wrong), TypeError)
+  }
+})
+
+test('study counts, bounded text, item fields and page boundaries are checked without coercion', () => {
+  const reply = studyRecords.reply
+  const valid = { ...summary, ...snapshot }
+  const page = { ...courses, ...records }
+  const assignment = {
+    title: '📘'.repeat(128), course: '', courseId: null, deadline: 1767225600000, approximateDeadline: false,
+  }
+  const exam = { title: '测验', course: '电工', time: '', status: '' }
+  const homework = { ...page, section: 'assignments', items: [assignment] }
+  const exams = { ...page, section: 'exams', items: [exam] }
+  for (const value of [
+    valid, page, homework, exams, { ...page, count: 1000, offset: 1000, next: null, items: [] },
+    { ...page, count: 37, next: null, items: Array(20).fill(page.items[0]) },
+    { ...homework, items: [{ ...assignment, courseId: 'a'.repeat(96), approximateDeadline: true }] },
+  ]) assert.deepEqual(reply(value), value)
+  for (const value of [
+    null, { ...valid, fetchedAt: -1 }, { ...valid, fetchedAt: 2 ** 53 }, { ...valid, ok: true },
+    ...[{ status: 'changed', count: 0 }, { status: 'empty', count: null }, { status: 'ok', count: null },
+      { ...valid.courses, account: 'not allowed' }].map(courses => ({ ...valid, courses })),
+    ...[{}, null, false, '19', -1, 19.1, 1001, 17].map(count => ({ ...page, count })),
+    ...[null, '18', 17, 19, 20].map(next => ({ ...page, next })),
+    { ...page, items: [] }, { ...page, count: 38, next: null, items: Array(21).fill(page.items[0]) },
+    { ...page, status: 'unavailable', count: null, next: null },
+    ...[{ id: '' }, { id: 'x'.repeat(97) }, { name: '\ud800' }, { name: ' 课程' }, { name: '课\n程' },
+      { name: '课\u202e程' }, { url: '' }].map(item => ({ ...page, items: [{ ...page.items[0], ...item }] })),
+    ...[{ courseId: '' }, { title: assignment.title + 'A' }, { approximateDeadline: 0 }, { reminderId: 'unexpected' },
+      { deadline: null }].map(item => ({ ...homework, items: [{ ...assignment, ...item }] })),
+    ...[{ time: null }, { title: '' }, { status: 0 }, { token: '' }].map(item => ({ ...exams, items: [{ ...exam, ...item }] })),
+  ]) assert.throws(() => reply(value), TypeError)
 })
 
 test('provider decodes the request before emitting a receipt', async () => {
@@ -192,6 +274,26 @@ test('examples type-check and package reproducibly', () => {
   const second = compile()
   assert.equal(second.status, 0, second.stderr)
   assert.deepEqual(output(), before)
+})
+
+test('readable external output keeps source names out of the bundle and reproduces the same archive', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'readable sdk '))
+  try {
+    const build = () => {
+      const result = spawnSync(process.execPath, [
+        'build.mjs', 'examples/demo.checklist', '--readable', '--out-dir', temp,
+      ], { encoding: 'utf8' })
+      assert.equal(result.status, 0, result.stderr)
+      const source = readFileSync(join(temp, 'demo.checklist/main.js'), 'utf8')
+      assert.match(source, /function definePage\(/)
+      assert.doesNotMatch(source, /main\.ts|src\/index\.ts/)
+      assert.deepEqual(readFileSync(join(temp, 'demo.checklist/manifest.json')), readFileSync('examples/demo.checklist/manifest.json'))
+      return readFileSync(join(temp, 'demo.checklist.sdplugin'))
+    }
+    assert.deepEqual(build(), build())
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
 })
 
 test('wrong input or return types stop the build before packaging', () => {

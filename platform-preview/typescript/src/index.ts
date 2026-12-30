@@ -1,4 +1,6 @@
 /** TypeScript surface for the service@1 contract. No DOM, Node or native bindings. */
+import { decodeSnapshot, studyRecords, type StudyReply, type StudyRequest } from './study'
+
 export type Input = {
   readonly settings: Readonly<Record<string, string>>
   readonly kind: 'run' | 'call'
@@ -15,7 +17,7 @@ type Decoder<T> = (value: unknown) => T
 export interface Service<Request, Reply> {
   readonly capability: string
   readonly request: Decoder<Request>
-  readonly reply: Decoder<Reply>
+  readonly reply: (value: unknown, request?: Request) => Reply
 }
 
 export interface Context {
@@ -33,7 +35,11 @@ export interface Context {
     /** The host binds this operation to an approved school account. The caller only receives body text. */
     query(session: string, operation: string, params: Readonly<Record<string, string>>): Promise<string>
   }
-  call<Q, R>(service: Service<Q, R>, request: Q): Promise<R>
+  readonly learning: {
+    /** Provider only. A missing authorized snapshot is distinct from an empty list. */
+    read(request: StudyRequest): Promise<StudyReply | null>
+  }
+  call<Q, R>(service: Service<Q, R>, request: NoInfer<Q>): Promise<R>
 }
 
 export type Call = Pick<Input, 'capability' | 'payload'>
@@ -88,11 +94,19 @@ function connect(settings: Input['settings'], exchange: Exchange): Context {
         return text
       },
     },
+    learning: {
+      async read(request) {
+        const query = studyRecords.request(request)
+        const text = await send({ op: 'learning', section: query.section, offset: String(query.offset) })
+        return text === null ? null : decodeSnapshot(query, text)
+      },
+    },
     async call(service, request) {
-      const payload = encode(service.request(request))
+      const query = service.request(request)
+      const payload = encode(query)
       const text = await send({ op: 'call', capability: service.capability, payload })
       if (text === null) throw new ServiceError('missing_reply')
-      return service.reply(JSON.parse(text))
+      return service.reply(JSON.parse(text), query)
     },
   }
 }
@@ -102,7 +116,7 @@ export async function serve<Q, R>(
 ): Promise<string> {
   if (service.capability !== request.capability) throw new ServiceError('unsupported_service')
   const query = service.request(JSON.parse(request.payload))
-  return encode(service.reply(await handler(query)))
+  return encode(service.reply(await handler(query), query))
 }
 
 /** One lifecycle per isolated invocation. A killed process cannot finish cleanup. */

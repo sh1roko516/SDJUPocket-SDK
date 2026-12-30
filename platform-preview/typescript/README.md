@@ -22,6 +22,8 @@ python -B ../plugin.py check ../../dist/platform-preview/demo.planner.sdplugin
 
 在 Windows 上默认使用 `python`，其他系统使用 `python3`。环境变量 `PYTHON` 可指定解释器路径。编译器严格检查 TypeScript 和 `invoke` 类型，将本地模块和 SDK 合并为单个 ES 模块，并调用 Python 工具校验与打包。构建过程不加载插件脚本。通过校验的清单和 `main.js` 同时写入 `dist/typescript/<插件 ID>/`，方便检查实际发布内容。Windows 保留设备名沿用[预览工具](../README.md)的文件名前缀约定。
 
+独立工程可执行 `node build.mjs --readable --out-dir ./dist examples/demo.checklist`。`--readable` 保留函数名和缩进，去掉构建目录注释。`--out-dir` 相对于当前工作目录解析，同时写出 `<插件 ID>.sdplugin` 和 `<插件 ID>/` 中的清单与入口。
+
 ### 验证书目服务和学习计划
 
 1. 从插件管理导入两个包，或直接安装同名内置示例。同一 ID 只安装一份。
@@ -84,6 +86,71 @@ export const invoke = definePage({
 ### 手写页面入口
 
 原生页面的 `input.kind` 为 `"page"`、`input.capability` 为空字符串，`input.payload` 为序列化的 `{ state, target, value }`。先完成存储、服务调用和清理，再用 `exchange(JSON.stringify(frame))` 发送一次页面帧。帧包含 `op` 在内最多 16384 个 UTF-8 字节。收到 `{"ok":true,"value":null}` 后立即返回字符串 `"rendered"`。使用 `definePage` 时 SDK 会完成这一步，发送失败时抛错。服务调用使用下文的[原始入口协议](#原始入口协议)。
+
+## 学习记录
+
+Dev 41 提供只读的 [`study.records.read@1`](src/study.ts)。账号登录与授权由宿主管理。插件不能指定账号、网址、Cookie 或请求头，也不会收到凭据或原始响应。
+
+用户登录并授权后，每次打开页面时宿主都会检查缓存。没有快照、距上次同步超过 5 分钟，或设备时钟回拨到上次同步时间之前时，宿主会异步同步。用户可在顶栏或账号页手动刷新。`ctx.learning.read` 和翻页仅访问本地快照，不会发起同步。请用 `fetchedAt` 告知用户当前显示的记录同步于何时。
+
+### 选择角色
+
+两种角色都用格式 6、`page@1`、`dependencies: {}`、`requests: []`，不能叠加其他权限、输入或服务。安装清单中的声明本身不授予访问权。
+
+一次执行最多发出 8 次 `learning` 请求。服务调用另计，包含根调用在内最多 8 次。因此使用者在一次页面渲染中最多调用 7 次服务。建议按需读取当前页，在用户点击翻页后再请求后续记录。
+
+| 角色 | 唯一权限 | 清单中的能力 |
+| --- | --- | --- |
+| 学习通适配器 | `chaoxing.study.read` | `provides: ["study.records.read@1"]`，在 `samples` 提供一条静态说明。`requires`、`inputs` 为空 |
+| 使用记录的页面 | `study.read` | `requires: ["study.records.read@1"]`，在 `inputs` 声明对应的来源标题。`provides`、`samples` 为空 |
+
+在页面设置中选定来源后，使用者可通过普通服务接口读取记录。以下代码在 `render` 中获取第一页待交作业，后续点击用上一次返回的 `next` 作为偏移。
+
+```ts
+import type { Context } from '@sdjupocket/sdk'
+import { studyRecords } from '@sdjupocket/sdk/study'
+
+async function assignments(ctx: Context, offset = 0) {
+  const page = await ctx.call(studyRecords, { section: 'assignments', offset })
+  if (page.section !== 'assignments') throw new TypeError('Expected assignments')
+  return page
+}
+```
+
+适配器在 `definePage` 的 `call` 中使用以下处理器。自己的页面也可直接调用 `ctx.learning.read({ section: 'summary', offset: 0 })`。若返回 `null`，页面应提示用户确认登录与授权状态，或在顶栏、账号页刷新。服务调用须报告缺失，不能伪造空列表。
+
+当宿主返回失败信封时，SDK 抛出 `ServiceError`。撤销授权后，宿主也可能在调用前拒绝执行，或中止进行中的调用。离线测试用 `revoked` 模拟失败信封，插件不能依赖该错误码或假设一定能收到回调。
+
+```ts
+import { serve, ServiceError, type Call, type Context } from '@sdjupocket/sdk'
+import { studyRecords } from '@sdjupocket/sdk/study'
+
+function call(ctx: Context, request: Call) {
+  return serve(studyRecords, request, async query => {
+    const result = await ctx.learning.read(query)
+    if (result === null) throw new ServiceError('missing_reply')
+    return result
+  })
+}
+```
+
+### 数据与分页
+
+服务请求只含 `section` 和整数 `offset`，偏移从 0 开始，最大 1000。响应必须原样带回两个字段。`ctx.call` 和 `serve` 将已校验的请求作为响应解码器的第二个参数，用于校验响应与请求相符。各层字段均必填且拒绝额外字段。
+
+- `summary` 只接受偏移 0。响应另含 `fetchedAt`、`courses`、`assignments`、`exams`。后三项各为 `{status, count}`。`status` 为 `ok` 时 `count` 是 0 至 1000 的整数。来源不可用为 `unavailable`，格式变化为 `changed`，两种情况下 `count` 都是 `null`。
+- 其他分区的响应另含 `status`、`count`、`items` 和 `next`。状态和总数规则同上。每页最多 20 条，较长的记录可能提前结束一页。还有剩余记录时 `next` 等于当前偏移加本页条数，末页为 `null`。分区异常或偏移达到总数时 `items` 为空数组且 `next` 为 `null`。只有 `ok` 且 `count === 0` 才能判定没有记录。
+- `fetchedAt` 和 `deadline` 是非负整数毫秒时间戳。字符串最多 256 个 UTF-16 码元，标识最多 96 个，遵循页面文字的空白和不可见字符限制。
+
+| 分区 | 每条记录的字段 |
+| --- | --- |
+| `courses` | 非空字符串 `id`、`name` |
+| `assignments` | 待交作业。非空标题 `title`、可为空的课程名 `course`、非空标识或 `null` 的 `courseId`、`deadline` 和布尔值 `approximateDeadline`。估算时间应明确标出 |
+| `exams` | 非空标题 `title`，可为空的字符串 `course`、`time` 和 `status`。条目内的 `status` 表示考试状态 |
+
+学习通的 `assignments` 总数和列表只包含同步时的待交作业。宿主排除已提交、已截止和无法确定截止时间的作业。同步后刚提交或刚截止的作业可能仍在快照中。
+
+适配器发给宿主的原始消息为 `{"op":"learning","section":"assignments","offset":"0"}`。仅在这一步把偏移编码为十进制字符串。成功信封的 `value` 为不含 `section`、`offset` 的快照 JSON 字符串，或无可用快照时的 `null`。SDK 校验字段后补齐请求信息。
 
 ## 学校会话查询
 
@@ -173,6 +240,7 @@ export const invoke = definePlugin({
 | `await ctx.call(contract, request)` | 向用户为该能力选定的提供者发送 JSON，请求与响应分别由 `Service<Q, R>` 的解码函数检查 |
 | `await serve(contract, request, handler)` | 在 `call` 中检查能力与请求、执行处理器，并返回经过校验的 JSON 文本 |
 | `await ctx.storage.get(key)` | 读取本插件的字符串，缺失时为 `null` |
+| `await ctx.learning.read(request)` | 仅学习通适配器读取宿主授权的[学习记录](#学习记录)，无可用快照时返回 `null` |
 | `await ctx.session.query(session, operation, params)` | 经宿主授权读取响应正文，需要格式 5 或 6，并声明 `school.query` 和对应操作。参见[学校会话查询](#学校会话查询) |
 | `await ctx.storage.set(key, value)`、`await ctx.storage.remove(key)` | 写入或删除本插件的普通数据，需要 `local.storage`，不存凭据 |
 | `await ctx.events.emit(topic, value)` | 提供者仅在被调用期间向直接调用方发送一条事件 |
