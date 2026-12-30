@@ -2,6 +2,10 @@
 
 在口袋电机 Dev 中试验插件注册、能力依赖、统一设置、按服务选择来源和插件间的本地协作。已有 JavaScript 源码时使用 Python 3.10+ 标准库即可打包和检查未签名插件。[页面插件签名](#页面插件签名)另需 `cryptography`。打包和检查工具不执行 `main.js`。格式 1、2 保持只读预览，格式 3 允许用户在支持该契约的 Dev 版本中主动运行纯计算。
 
+## 选源与试读
+
+Dev 44 允许插件在用户选择前调用一个候选来源，返回简短的试读结果。使用 `single` 时用户可以选择一个来源，使用 `multiple` 时最多选择三个并决定顺序。课表插件可用这套接口从不同来源读取周课表，页面也可独立选择课表服务。[可编译示例与调用协议](typescript/README.md#选源与试读) · [周课表字段和限制](typescript/README.md#周课表契约)
+
 ## 学习记录
 
 Dev 42 使用 `chaoxing.records.read@1`。学习通适配器在用户授权后读取宿主保管的课程、待交作业和考试快照。其他页面通过用户选择的服务来源读取记录，可按截止时间或课程排序，也可只看紧急作业。格式 1 的 `demo.chaoxing-page` 和 `demo.chaoxing-source` 仅演示依赖关系。[权限、分页与示例代码](typescript/README.md#学习记录)
@@ -157,6 +161,8 @@ python -B platform-preview/plugin.py build platform-preview/examples/demo.person
 [格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。[格式 3](#纯计算插件) 再增加 `execution` 并限制服务与权限声明。[格式 4](typescript/README.md) 和格式 3 的字段集合一致，要求 `execution` 为 `service@1`，且 `inputs` 和 `samples` 分别完整覆盖 `requires` 和 `provides`。[格式 5](typescript/examples/demo.enrolments/manifest.json) 在格式 4 基础上新增 `requests`，并要求声明 `school.query`。[格式 6](typescript/examples/demo.checklist/manifest.json) 使用 `page@1`，字段与格式 5 相同，`requests` 允许为空数组，只有非空时才必须且可以声明 `school.query`。各版本顶层字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
 
 Dev 43 支持在 `requests` 每项中选填 `mode`，省略时按 `query` 处理。仅格式 6 可声明 `action`，每个操作所属会话都必须同时声明查询。只要有操作，权限就必须恰好为 `school.query` 和 `school.action`，普通服务的 `requires`、`provides`、`inputs` 和 `samples` 均须为空。只查询的插件不能申请 `school.action`。
+
+Dev 44 的格式 4 和 6 还可在 `inputs` 每项中增加 `mode`，例如 `{"capability":"schedule.source@1","title":"课表来源","mode":"multiple"}`。整个插件的输入均须声明 `single` 或 `multiple`，或全部省略以保留旧选源逻辑。选择新模式时 `permissions` 仅接受 `[]` 或 `["local.storage"]`，格式 6 的 `requests` 必须为 `[]`。格式 5 仍须申请学校查询权限，不能启用新模式。`samples` 保留原有两个字段。
 
 | 字段 | 约束 |
 | --- | --- |

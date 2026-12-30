@@ -349,6 +349,51 @@ class SessionTest(unittest.TestCase):
 PAGE = SERVICE | {"format": 6, "execution": "page@1", "requests": []}
 
 
+class SourceModeTest(unittest.TestCase):
+    legacy = SERVICE["inputs"][0]
+    single = legacy | {"mode": "single"}
+    multiple = {"capability": "schedule.source@1", "title": "课表", "mode": "multiple"}
+
+    def test_legacy_and_explicit_inputs(self):
+        for base in (SERVICE, PAGE):
+            self.assertEqual(plugin.validate(files(**base)), BASE["id"])
+            for inputs in ([self.single], [self.multiple], [self.single, self.multiple]):
+                for permissions in ([], ["local.storage"]):
+                    manifest = base | {"requires": [row["capability"] for row in inputs], "inputs": inputs,
+                                       "permissions": permissions}
+                    with self.subTest(manifest=manifest):
+                        self.assertEqual(plugin.validate(files(**manifest)), BASE["id"])
+
+    def test_cannot_mix_legacy_and_explicit_or_change_samples(self):
+        for base in (SERVICE, PAGE):
+            valid = base | {"permissions": [], "inputs": [self.single]}
+            mixed = {"requires": [self.single["capability"], self.multiple["capability"]]}
+            for change in (mixed | {"inputs": [self.legacy, self.multiple]},
+                           mixed | {"inputs": [self.multiple, self.legacy]},
+                           {"samples": [base["samples"][0] | {"mode": "single"}]},
+                           {"inputs": [self.single | {"provider": "demo.example"}]},
+                           {"inputs": [self.single, self.single | {"mode": "multiple"}]}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    plugin.validate(files(**(valid | change)))
+            for mode in ("", 1, False, None, {}, [], "SINGLE", "multiple ", "query", "action"):
+                with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "mode"):
+                    plugin.validate(files(**(valid | {"inputs": [self.legacy | {"mode": mode}]})))
+
+    def test_sources_cannot_opt_into_other_permissions_or_requests(self):
+        for base in (SERVICE, PAGE):
+            for permission in ("local.events", "school.query", "school.action", "chaoxing.records.read"):
+                with self.subTest(permission=permission), self.assertRaises(ValueError):
+                    plugin.validate(files(**(base | {"inputs": [self.single], "permissions": [permission]})))
+        learning = PAGE | {"requires": [plugin.CHAOXING_CAPABILITY], "provides": [], "samples": [],
+                           "permissions": ["chaoxing.records.read"], "dependencies": {}}
+        for base in (PREVIEW, QUERY, QUERY | {"format": 6, "execution": "page@1"}, learning):
+            cap = base.get("requires", BASE["requires"])[0]
+            manifest = base | {"inputs": [self.legacy | {"capability": cap}]}
+            self.assertEqual(plugin.validate(files(**manifest)), BASE["id"])
+            with self.subTest(version=base["format"]), self.assertRaisesRegex(ValueError, "mode"):
+                plugin.validate(files(**(manifest | {"inputs": [self.single | {"capability": cap}]})))
+
+
 class ActionTest(unittest.TestCase):
     action = REQUEST | {"mode": "action", "operation": "demo.selection.add"}
     page = PAGE | {

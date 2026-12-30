@@ -13,6 +13,7 @@
 | 签名发布页面插件并核对更新来源 | [密钥、签名与验签](platform-preview/README.md#页面插件签名) | Dev 40 起，格式 6 可选签名，需 Python 的 `cryptography` 包 |
 | 为页面选择学习通记录来源，按紧急度或课程查看待交作业，分页读取课程和考试 | [学习记录指南](platform-preview/typescript/README.md#学习记录) · [类型和校验](platform-preview/typescript/src/chaoxing.ts) | Dev 42，格式 6，`chaoxing.records.read@1` |
 | 让用户在宿主预览并确认模拟选课或退课 | [学校操作提案](platform-preview/typescript/README.md#学校操作提案) | Dev 43，格式 6，`school.query` 和 `school.action` |
+| 让用户试读候选来源、按顺序选择多个来源，或制作课表插件 | [选源与试读](platform-preview/typescript/README.md#选源与试读) · [周课表契约](platform-preview/typescript/README.md#周课表契约) | Dev 44，格式 4 或 6，`inputs.mode` |
 
 ## 体验插件页面
 

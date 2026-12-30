@@ -1,9 +1,10 @@
 /** TypeScript surface for the service@1 contract. No DOM, Node or native bindings. */
 import { decodeSnapshot, chaoxingRecords, type ChaoxingReply, type ChaoxingRequest } from './chaoxing'
+import { isLabel } from './text'
 
 export type Input = {
   readonly settings: Readonly<Record<string, string>>
-  readonly kind: 'run' | 'call'
+  readonly kind: 'run' | 'call' | 'trial'
   readonly capability: string
   readonly payload: string
 }
@@ -42,6 +43,9 @@ export interface Context {
     read(request: ChaoxingRequest): Promise<ChaoxingReply | null>
   }
   call<Q, R>(service: Service<Q, R>, request: NoInfer<Q>): Promise<R>
+  /** Ordered, opaque identifiers for this input. Only the candidate is visible during trial. */
+  sources<Q, R>(service: Service<Q, R>): Promise<readonly string[]>
+  callSource<Q, R>(service: Service<Q, R>, source: string, request: NoInfer<Q>): Promise<R>
 }
 
 export type Call = Pick<Input, 'capability' | 'payload'>
@@ -49,6 +53,7 @@ export interface Plugin {
   activate?(context: Context): Async<void>
   run(context: Context): Async<string>
   call?(context: Context, request: Call): Async<string>
+  trial?(context: Context, capability: string): Async<string>
   deactivate?(context: Context): Async<void>
 }
 
@@ -64,8 +69,17 @@ function encode(value: unknown): string {
   return text
 }
 
-function connect(settings: Input['settings'], exchange: Exchange): Context {
+function isSource(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
+}
+
+type Trial = { readonly capability: string, called: boolean }
+
+function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial): Context {
   async function send(request: Record<string, string>): Promise<string | null> {
+    if (trial && (request.capability !== trial.capability || (request.op !== 'sources' && request.op !== 'call'))) {
+      throw new ServiceError('trial_denied')
+    }
     const result: unknown = JSON.parse(exchange(encode(request)))
     if (result && typeof result === 'object' && 'ok' in result) {
       if (result.ok === false && 'error' in result && typeof result.error === 'string') {
@@ -76,6 +90,16 @@ function connect(settings: Input['settings'], exchange: Exchange): Context {
       }
     }
     throw new ServiceError('invalid_reply')
+  }
+
+  async function call<Q, R>(service: Service<Q, R>, request: Q, source?: string): Promise<R> {
+    const query = service.request(request)
+    const message = { op: 'call', capability: service.capability, payload: encode(query) }
+    const text = await send(source === undefined ? message : { ...message, source })
+    if (text === null) throw new ServiceError('missing_reply')
+    const result = service.reply(JSON.parse(text), query)
+    if (trial) trial.called = true
+    return result
   }
 
   return {
@@ -107,12 +131,19 @@ function connect(settings: Input['settings'], exchange: Exchange): Context {
         return text === null ? null : decodeSnapshot(query, text)
       },
     },
-    async call(service, request) {
-      const query = service.request(request)
-      const payload = encode(query)
-      const text = await send({ op: 'call', capability: service.capability, payload })
+    call: (service, request) => call(service, request),
+    async sources(service) {
+      const text = await send({ op: 'sources', capability: service.capability })
       if (text === null) throw new ServiceError('missing_reply')
-      return service.reply(JSON.parse(text), query)
+      let ids: unknown
+      try { ids = JSON.parse(text) } catch { throw new ServiceError('invalid_reply') }
+      if (!Array.isArray(ids) || ids.length > 3 || (trial && ids.length !== 1) ||
+          !ids.every(isSource) || new Set(ids).size !== ids.length) throw new ServiceError('invalid_reply')
+      return Object.freeze(ids)
+    },
+    async callSource(service, source, request) {
+      if (!isSource(source)) throw new ServiceError('invalid_source')
+      return call(service, request, source)
     },
   }
 }
@@ -128,9 +159,20 @@ export async function serve<Q, R>(
 /** One lifecycle per isolated invocation. A killed process cannot finish cleanup. */
 export function definePlugin(plugin: Plugin): Invoke {
   return async function invoke(input: Input, exchange: Exchange): Promise<string> {
-    const context = connect(input.settings, exchange)
+    const trial = input.kind === 'trial' ? { capability: input.capability, called: false } : undefined
+    if (trial && (input.payload !== '' || typeof trial.capability !== 'string' || trial.capability.indexOf('@') > 80 ||
+        !/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+@[1-9][0-9]{0,3}$/.test(trial.capability))) {
+      throw new ServiceError('invalid_trial')
+    }
+    const context = connect(input.settings, exchange, trial)
     try {
       await plugin.activate?.(context)
+      if (trial) {
+        if (!plugin.trial) throw new ServiceError('unsupported_service')
+        const summary = await plugin.trial(context, trial.capability)
+        if (!trial.called || !isLabel(summary, 120)) throw new ServiceError('invalid_trial')
+        return summary
+      }
       if (input.kind === 'run') return await plugin.run(context)
       if (input.kind !== 'call' || !plugin.call) throw new ServiceError('unsupported_service')
       return await plugin.call(context, { capability: input.capability, payload: input.payload })

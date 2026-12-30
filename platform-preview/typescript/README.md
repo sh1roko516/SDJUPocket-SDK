@@ -33,6 +33,103 @@ python -B ../plugin.py check ../../dist/platform-preview/demo.planner.sdplugin
 
 示例不访问真实图书馆，也不读取个人数据。源码位于[学习计划](examples/demo.planner/main.ts)和[书目服务](examples/demo.library/main.ts)。
 
+## 选源与试读
+
+Dev 44 的服务或页面可让用户先试读一个候选来源，再决定是否选用。下面的示例用两个独立插件读取周课表。将两组文件分别放进 `examples/demo.week-source` 和 `examples/demo.week-list`。在 `platform-preview/typescript` 下运行 `npm run build -- examples/demo.week-source examples/demo.week-list`，将两个包导入 Dev。
+
+### 提供一份周课表
+
+将以下内容保存为 `demo.week-source/manifest.json`。每个提供者仍在 `samples` 填写静态说明，供安装和选择时参考。
+
+```json
+{
+  "format": 4, "kind": "extension", "id": "demo.week-source", "name": "示例学期",
+  "version": "1.0.0", "entry": "main.js", "execution": "service@1",
+  "dependencies": {}, "permissions": [], "settings": [], "requires": [], "inputs": [],
+  "provides": ["schedule.source@1"],
+  "samples": [{ "capability": "schedule.source@1", "preview": "第 1 周有一门示例课程" }]
+}
+```
+
+`demo.week-source/main.ts` 只提供虚构课程。第 2 至 18 周返回空课表，超出学期范围时报错。
+
+```ts
+import { definePlugin, serve } from '@sdjupocket/sdk'
+import { scheduleSource } from '@sdjupocket/sdk/schedule'
+
+export const invoke = definePlugin({
+  run: () => '示例学期共 18 周',
+  call: (_ctx, input) => serve(scheduleSource, input, ({ week }) => {
+    if (week > 18) throw new RangeError('超出学期范围')
+    return {
+      term: '秋季', start: '2026-09-07', weeks: 18, week,
+      courses: week === 1 ? [
+        { id: 'm1', name: '数学', teacher: '', room: 'A101', day: 1, first: 1, last: 2 },
+      ] : [],
+    }
+  }),
+})
+```
+
+### 试读并逐个调用
+
+在 `demo.week-list/manifest.json` 中为每个输入声明 `mode`。选 `single` 时至多使用一个来源，选 `multiple` 时至多使用三个，顺序由用户指定。同一个插件可以为不同输入选择不同模式。若需兼容旧选源方式，须对所有输入省略 `mode`。启用新模式的插件仅可使用格式 4 或 6，权限为空或仅含 `local.storage`，格式 6 必须填 `"requests": []`。事件、学校查询与操作、学习通记录不能与新模式组合。
+
+```json
+{
+  "format": 4, "kind": "extension", "id": "demo.week-list", "name": "每周课程数",
+  "version": "1.0.0", "entry": "main.js", "execution": "service@1",
+  "dependencies": {}, "permissions": [], "settings": [], "provides": [], "samples": [],
+  "requires": ["schedule.source@1"],
+  "inputs": [{ "capability": "schedule.source@1", "title": "课表来源", "mode": "multiple" }]
+}
+```
+
+将下列代码保存为 `demo.week-list/main.ts`。在「每周课程数」的来源设置中试读「示例学期」，预期显示「秋季第 1 周共 1 条课程」。选用后再运行「每周课程数」。要试验顺序，可另建一个 ID、名称和课程数不同的提供者，安装后选中两个来源并调整顺序。
+
+```ts
+import { definePlugin } from '@sdjupocket/sdk'
+import { scheduleSource, type ScheduleReply } from '@sdjupocket/sdk/schedule'
+
+function summary(data: ScheduleReply) {
+  return data.term + '第 ' + data.week + ' 周共 ' + data.courses.length + ' 条课程'
+}
+
+export const invoke = definePlugin({
+  async trial(ctx, capability) {
+    if (capability !== scheduleSource.capability) throw new Error('无法试读该能力')
+    return summary(await ctx.call(scheduleSource, { week: 1 }))
+  },
+  async run(ctx) {
+    const lines: string[] = []
+    for (const source of await ctx.sources(scheduleSource)) {
+      const week = await ctx.callSource(scheduleSource, source, { week: 1 })
+      lines.push(summary(week))
+    }
+    return lines.join('\n') || '请先选择课表来源'
+  },
+})
+```
+
+- `definePlugin` 和 `definePage` 均支持 `trial(ctx, capability)`。试读时只会看到当前能力下的一个候选来源。须成功调用该来源并返回一行纯文本，长度为 1 至 120 个 UTF-16 码元，禁止首尾空白和不可见字符。出错时抛出异常。试读不渲染页面，也不代替用户授权。
+- 试读期间，使用方只能调用目标能力的 `ctx.sources`、`ctx.call`、`ctx.callSource`。即使已申请 `local.storage`，此时也不能读写存储，包括 `activate` 和 `deactivate` 阶段。把持久化逻辑放在普通运行或渲染入口内。
+- 普通调用时，`ctx.call` 读取首个已选来源。`ctx.sources` 按用户指定的顺序返回只读标识列表。逐个传给 `ctx.callSource` 即可定向调用。每次运行重新获取标识，避免依赖上次的授权和排序。来源失效、撤权或校验失败时，应提示用户重新检查来源，不能把失败当作空课表。
+- 手写入口时，`input.kind` 为 `trial`，`input.capability` 为目标能力，`input.payload` 为空字符串。发送 `{"op":"sources","capability":"schedule.source@1"}` 后，成功信封的 `value` 是 JSON 数组字符串。数组中的不透明标识互不相同，各为 64 位小写十六进制字符串。定向调用在普通 `call` 消息中另加同级 `source` 字段，保持 `payload` 内容不变。宿主核对实际授权。
+
+## 周课表契约
+
+[`@sdjupocket/sdk/schedule`](src/schedule.ts) 提供两个使用相同字段的 `Service<ScheduleRequest, ScheduleReply>`。课表服务从适配器读取 `scheduleSource`（`schedule.source@1`），通过 `scheduleService`（`schedule.service@1`）向页面提供整理后的课表。页面可独立选择服务。自行合并时先核对学期、起始日期和总周数，再处理重复课程、标识冲突和超限情况。
+
+| 数据 | 约束 |
+| --- | --- |
+| `ScheduleRequest` | 仅含 `week`，为 1 至 30 的整数 |
+| `ScheduleReply` | 含 `term`、`start`、`weeks`、`week`、`courses`。学期名称 `term` 非空，最多 48 个码元。`start` 为第 1 周周一，格式为 `YYYY-MM-DD`。`weeks` 为 1 至 30 的整数。`week` 须与请求一致且不能超过 `weeks` |
+| `courses` | 0 至 20 个 `ScheduleCourse`，每个 `id` 在本次响应内唯一。无课时返回 `[]` |
+| `ScheduleCourse` 文字 | `id` 和 `name` 非空，分别最多 48 和 80 个码元。`teacher` 和 `room` 各最多 48 个码元，未知时填空字符串 |
+| `ScheduleCourse` 时间 | `day` 为 1 至 7 的整数，周一为 1。`first` 和 `last` 为 1 至 16 的整数，含起止节次，且 `first ≤ last` |
+
+所有字段必填，拒绝额外字段。文字按 UTF-16 码元计，禁止首尾空白、控制字符、格式字符、行与段落分隔符和未配对代理项。每次服务响应序列化成 JSON 后还须满足 **4096 个 UTF-8 字节** 的总上限。使用 `serve` 提供服务时，SDK 会校验请求和响应，使用方也会校验返回数据。
+
 ## 原生页面
 
 在 Dev 39 中安装[学习清单](examples/demo.checklist/main.ts)。第一次打开时进度为 0%，勾选「预习下一课」后变为 33%。选择「已完成」只显示这一项，取消勾选后会看到空列表提示。重新打开页面时恢复全部筛选，保留已完成的任务。「重置进度」会清除本轮所有完成标记。
@@ -302,12 +399,14 @@ export const invoke = definePlugin({
 
 ### 生命周期与接口
 
-`definePlugin` 返回异步入口。每次手动运行和每次被调用都属于独立的生命周期。SDK 依次等待可选的 `activate(ctx)`、`run(ctx)` 或 `call(ctx, request)`，最后在 `finally` 中等待可选的 `deactivate(ctx)`。抛出异常时仍尝试清理。进程被取消或强行回收时无法保证清理函数执行。不要依赖全局变量、后台计时器或跨调用的对象引用。
+`definePlugin` 返回异步入口。每次手动运行、服务调用和试读都属于独立的生命周期。SDK 先执行可选的 `activate(ctx)`，再按入口类型等待 `run(ctx)`、`call(ctx, request)` 或 `trial(ctx, capability)`，最后在 `finally` 中等待可选的 `deactivate(ctx)`。抛出异常时仍尝试清理。进程被取消或强行回收时无法保证清理函数执行。不要依赖全局变量、后台计时器或跨调用的对象引用。
 
 | 接口 | 行为 |
 | --- | --- |
 | `ctx.settings` | 本插件经宿主检查的设置，只读 |
 | `await ctx.call(contract, request)` | 向用户为该能力选定的提供者发送 JSON，请求与响应分别由 `Service<Q, R>` 的解码函数检查 |
+| `await ctx.sources(contract)` | [按用户指定顺序读取来源标识](#选源与试读)，结果为 `readonly string[]` |
+| `await ctx.callSource(contract, source, request)` | 定向调用一个来源，使用与 `ctx.call` 相同的请求和响应校验 |
 | `await serve(contract, request, handler)` | 在 `call` 中检查能力与请求、执行处理器，并返回经过校验的 JSON 文本 |
 | `await ctx.storage.get(key)` | 读取本插件的字符串，缺失时为 `null` |
 | `await ctx.chaoxing.read(request)` | 仅学习通适配器读取宿主授权的[学习记录](#学习记录)，无可用快照时返回 `null` |

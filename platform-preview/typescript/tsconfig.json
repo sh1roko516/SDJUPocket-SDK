@@ -12,7 +12,8 @@
     "paths": {
       "@sdjupocket/sdk": ["./src/index.ts"],
       "@sdjupocket/sdk/page": ["./src/page.ts"],
-      "@sdjupocket/sdk/chaoxing": ["./src/chaoxing.ts"]
+      "@sdjupocket/sdk/chaoxing": ["./src/chaoxing.ts"],
+      "@sdjupocket/sdk/schedule": ["./src/schedule.ts"]
     }
   },
   "include": ["src", "examples"]

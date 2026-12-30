@@ -1,5 +1,6 @@
 import { definePlugin, ServiceError } from './index'
 import type { Context, Input, Invoke, Plugin } from './index'
+import { hidden, isLabel, utf8Size } from './text'
 
 /** Wire types stay plain JSON. A patch replaces each changed node in full. */
 interface NodeLabel {
@@ -45,16 +46,6 @@ function check(ok: unknown, field: string): asserts ok {
 }
 
 const id = /^[a-z][a-z0-9_-]{0,31}$/
-const hidden = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u
-
-function utf8Size(value: string): number {
-  let bytes = 0
-  for (const char of value) {
-    const code = char.codePointAt(0)!
-    bytes += code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4
-  }
-  return bytes
-}
 
 function checkState(state: string) {
   check(typeof state === 'string' && state.length <= 2048 && !hidden.test(state) && utf8Size(state) <= 2048, 'state')
@@ -81,8 +72,7 @@ function readEvent(payload: string): PageEvent {
 }
 
 function label(value: string, max: number, optional = false) {
-  check(typeof value === 'string' && (optional || value.length > 0) && value.length <= max &&
-    value.trim() === value && !hidden.test(value), 'label')
+  check(isLabel(value, max, optional), 'label')
 }
 
 function list<T>(items: readonly T[], max: number): readonly T[] {
@@ -157,7 +147,7 @@ function checkFrame(raw: string, requireRender: boolean) {
 }
 
 /** Pages can still answer authorized service calls. Only the top-level page receives UI events. */
-export type PageInput = Omit<Input, 'kind'> & { readonly kind: 'page' | 'call' }
+export type PageInput = Omit<Input, 'kind'> & { readonly kind: 'page' | 'call' | 'trial' }
 export type PageInvoke = (input: PageInput, exchange: Parameters<Invoke>[1]) => Promise<string>
 
 export interface PagePlugin extends Omit<Plugin, 'run'> {
@@ -171,6 +161,7 @@ export function definePage(page: PagePlugin): PageInvoke {
       activate: page.activate,
       deactivate: page.deactivate,
       call: page.call,
+      trial: page.trial,
       async run(context) {
         const event = readEvent(input.payload)
         const frame = JSON.stringify(await page.render(context, event))
@@ -178,7 +169,7 @@ export function definePage(page: PagePlugin): PageInvoke {
         return frame
       },
     })
-    if (input.kind === 'call') return service({ ...input, kind: 'call' }, exchange)
+    if (input.kind === 'call' || input.kind === 'trial') return service({ ...input, kind: input.kind }, exchange)
     if (input.kind !== 'page' || input.capability !== '') throw new ServiceError('unsupported_service')
     const frame = await service({ ...input, kind: 'run' }, exchange)
 
