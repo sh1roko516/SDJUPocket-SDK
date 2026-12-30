@@ -3,6 +3,9 @@ import { isLabel, utf8Size } from './text'
 
 export interface ScheduleRequest {
   readonly week: number
+  /** A provider-issued term label. Omit to request its default term. */
+  readonly term?: string
+  readonly refresh?: boolean
 }
 
 export interface ScheduleCourse {
@@ -23,6 +26,9 @@ export interface ScheduleReply {
   readonly weeks: number
   readonly week: number
   readonly courses: readonly ScheduleCourse[]
+  readonly terms?: readonly string[]
+  /** Optional complete daily totals, one Monday-first row per teaching week. */
+  readonly counts?: readonly (readonly number[])[]
 }
 
 function check(ok: unknown): asserts ok {
@@ -40,8 +46,19 @@ function integer(value: unknown, max: number): number {
 }
 
 function request(value: unknown): ScheduleRequest {
-  fields(value, ['week'])
-  return { week: integer(value.week, 30) }
+  const query = value as ScheduleRequest
+  const keys = ['week']
+  if (query?.term !== undefined) {
+    keys.push('term')
+    check(isLabel(query.term, 48))
+  }
+  if (query?.refresh !== undefined) {
+    keys.push('refresh')
+    check(typeof query.refresh === 'boolean')
+  }
+  fields(value, keys)
+  integer(query.week, 30)
+  return query
 }
 
 function course(value: unknown): ScheduleCourse {
@@ -55,7 +72,11 @@ function course(value: unknown): ScheduleCourse {
 }
 
 function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
-  fields(value, ['term', 'start', 'weeks', 'week', 'courses'])
+  const metadata = value as ScheduleReply
+  const keys = ['term', 'start', 'weeks', 'week', 'courses']
+  if (metadata?.terms !== undefined) keys.push('terms')
+  if (metadata?.counts !== undefined) keys.push('counts')
+  fields(value, keys)
   const { term, start } = value
   check(isLabel(term, 48))
   check(typeof start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(start) && !start.startsWith('0000'))
@@ -68,7 +89,21 @@ function reply(value: unknown, query?: ScheduleRequest): ScheduleReply {
   check(Array.isArray(value.courses) && value.courses.length <= 20)
   const courses = Array.from(value.courses, course)
   check(new Set(courses.map(item => item.id)).size === courses.length)
-  const result = { term, start, weeks, week, courses }
+  if (query?.term !== undefined) check(query.term === term)
+  const { terms, counts } = metadata
+  if (terms !== undefined) {
+    check(Array.isArray(terms) && terms.length >= 1 && terms.length <= 20 &&
+      terms.includes(term) && terms.every(name => isLabel(name, 48)) && new Set(terms).size === terms.length)
+  }
+  if (counts !== undefined) {
+    check(Array.isArray(counts) && counts.length === weeks)
+    for (const row of counts) {
+      check(Array.isArray(row) && row.length === 7)
+      for (const count of row) check(Number.isInteger(count) && count >= 0 && count <= 99)
+    }
+  }
+  const result = { term, start, weeks, week, courses,
+    ...(terms === undefined ? {} : { terms }), ...(counts === undefined ? {} : { counts }) }
   check(utf8Size(JSON.stringify(result)) <= 4096)
   return result
 }

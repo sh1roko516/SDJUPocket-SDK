@@ -28,15 +28,16 @@ export interface ScheduleRule {
   course?: CourseFields
 }
 
-export type WorkspaceRequest =
+export type WorkspaceRequest = { term?: string } & (
   | { op: 'week', week: number, refresh?: boolean }
   | { op: 'calendar' | 'rules', week: number }
   | { op: 'save', week: number, version: string, rule: RuleDraft }
   | { op: 'delete' | 'toggle', week: number, version: string, id: string }
+)
 
 export type WorkspaceReply =
   | { op: 'week', data: ScheduleReply, version: string, cache: boolean, custom: Record<string, string> }
-  | { op: 'calendar', term: string, start: string, weeks: number, counts: (number[] | null)[] }
+  | { op: 'calendar', term: string, terms?: readonly string[], start: string, weeks: number, counts: (number[] | null)[] }
   | { op: 'rules', version: string, weeks: number, rules: ScheduleRule[] }
   | { op: 'saved' }
   | { op: 'error', message: string }
@@ -103,6 +104,10 @@ function checkRule(rule: ScheduleRule | RuleDraft, stored: boolean) {
 function request(value: unknown): WorkspaceRequest {
   const query = value as WorkspaceRequest
   const keys = ['op', 'week']
+  if (query?.term !== undefined) {
+    label(query.term, 48)
+    keys.push('term')
+  }
   if (query?.op === 'week') {
     keys.push('refresh')
     check(query.refresh === undefined || typeof query.refresh === 'boolean')
@@ -142,9 +147,10 @@ function reply(value: unknown, query?: WorkspaceRequest): WorkspaceReply {
       fields(data.custom, row.courses.map(c => c.id))
       for (const key of Object.values(data.custom)) label(key, 32)
     } else if (data?.op === 'calendar') {
-      fields(data, ['op', 'term', 'start', 'weeks', 'counts'])
+      fields(data, ['op', 'term', 'terms', 'start', 'weeks', 'counts'])
       const { term, start, weeks, counts } = data
-      scheduleService.reply({ term, start, weeks, week: query?.week ?? 1, courses: [] })
+      scheduleService.reply({ term, start, weeks, week: query?.week ?? 1, courses: [],
+        ...(data.terms === undefined ? {} : { terms: data.terms }) }, query)
       check(Array.isArray(counts) && counts.length === weeks)
       for (const row of counts) {
         if (row === null) continue
