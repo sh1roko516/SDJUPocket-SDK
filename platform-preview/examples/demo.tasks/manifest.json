@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "kind": "extension",
+  "id": "demo.tasks",
+  "name": "任务清单",
+  "version": "1.0.0",
+  "provides": [],
+  "requires": [
+    "demo.tasks.read@1"
+  ],
+  "dependencies": {},
+  "permissions": [],
+  "entry": "main.js",
+  "settings": [
+    {
+      "key": "show_done",
+      "title": "显示已完成任务",
+      "type": "toggle",
+      "default": "false"
+    },
+    {
+      "key": "sort",
+      "title": "默认排序",
+      "type": "choice",
+      "default": "截止时间",
+      "options": [
+        "截止时间",
+        "课程名称"
+      ]
+    },
+    {
+      "key": "limit",
+      "title": "每页任务数",
+      "type": "range",
+      "default": "10",
+      "min": 5,
+      "max": 30,
+      "step": 5
+    },
+    {
+      "key": "heading",
+      "title": "列表标题",
+      "type": "text",
+      "default": "我的任务"
+    }
+  ],
+  "inputs": [
+    {
+      "capability": "demo.tasks.read@1",
+      "title": "任务清单"
+    }
+  ],
+  "samples": []
+}

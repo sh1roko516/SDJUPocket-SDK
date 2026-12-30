@@ -31,7 +31,7 @@ class PreviewTest(unittest.TestCase):
                     plugin_id, package = plugin.build(source)
                     self.assertEqual(source.name, plugin_id)
                     self.assertEqual(plugin.build(source), (plugin_id, package))
-                    dest = Path(tmp) / f"{plugin_id}.sdplugin"
+                    dest = Path(tmp) / plugin.package_name(plugin_id)
                     plugin.save(dest, package)
                     self.assertEqual(plugin.inspect_package(dest), (plugin_id, package))
                     with zipfile.ZipFile(dest) as archive:
@@ -110,6 +110,111 @@ class PreviewTest(unittest.TestCase):
             report = run("build", STUDY, "--out-dir", tmp)
             self.assertIn(run("check", archive), report)
             self.assertEqual(run("check", STUDY), run("check", archive))
+
+    def test_portable_package_names_preserve_plugin_id(self):
+        for base in ("con", "prn", "aux", "nul", "com0", "com1", "lpt9"):
+            plugin_id = f"{base}.demo"
+            self.assertEqual(plugin.package_name(plugin_id), f"_{plugin_id}.sdplugin")
+            self.assertFalse(plugin.identifier(f"_{plugin_id}"))
+        for plugin_id in ("demo.con", "auxiliary.demo", "com10.demo", "con-test.demo"):
+            self.assertEqual(plugin.package_name(plugin_id), f"{plugin_id}.sdplugin")
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, data in files(id="aux.demo").items():
+                (Path(tmp) / name).write_bytes(data)
+            subprocess.check_output([sys.executable, "-B", ROOT / "plugin.py", "build", tmp, "--out-dir", tmp])
+            self.assertEqual(plugin.inspect_package(Path(tmp) / "_aux.demo.sdplugin"), plugin.build(Path(tmp)))
+
+    def test_cli_reports_unsupported_zip_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unsupported.sdplugin"
+            package = bytearray(plugin.pack(files()))
+            package[package.index(b"PK\x01\x02") + 6] = 99  # Central directory version needed to extract.
+            path.write_bytes(package)
+            result = subprocess.run([sys.executable, "-B", ROOT / "plugin.py", "check", path],
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(b"ZIP", result.stderr)
+            self.assertNotIn(b"Traceback", result.stderr)
+
+
+PREVIEW = {"format": 2, "settings": [], "inputs": [], "samples": []}
+TOGGLE = {"key": "show_done", "type": "toggle", "title": "已完成任务", "default": "false"}
+CHOICE = {"key": "sort", "type": "choice", "title": "排序", "default": "课程", "options": ["课程", "时间"]}
+RANGE = {"key": "count", "type": "range", "title": "数量", "default": "5", "min": 1, "max": 9, "step": 2}
+TEXT = {"key": "name", "type": "text", "title": "列表标题", "default": ""}
+
+
+class ContributionsTest(unittest.TestCase):
+    def reject(self, **changes):
+        with self.subTest(changes=changes), self.assertRaises(ValueError):
+            plugin.validate(files(**(PREVIEW | changes)))
+
+    def test_version_and_required_fields(self):
+        self.assertEqual(plugin.validate(files(**PREVIEW)), BASE["id"])
+        for key in ("settings", "inputs", "samples"):
+            with self.subTest(key=key):
+                with self.assertRaises(ValueError):
+                    plugin.validate(files(**{key: []}))
+                with self.assertRaises(ValueError):
+                    plugin.validate(files(**{k: v for k, v in PREVIEW.items() if k != key}))
+                self.reject(**{key: [None]})
+                self.reject(**{key: {}})
+        self.reject(format=2.0)
+        self.reject(format=3)
+        self.reject(extra=[])
+        raw = files(**(PREVIEW | {"settings": [TEXT]}))
+        raw["manifest.json"] = raw["manifest.json"].replace(b'"key":', b'"k\\u0065y":"x","key":')
+        with self.assertRaisesRegex(ValueError, "重复"):
+            plugin.validate(raw)
+
+    def test_limits_and_types(self):
+        valid = [TOGGLE, CHOICE, RANGE, TEXT, TEXT | {"key": "a" * 32, "default": "🌱" * 40},
+                 CHOICE | {"key": "color", "options": ["课程"] + [str(i) for i in range(7)]}]
+        valid += [TOGGLE | {"key": f"k-{i}"} for i in range(16 - len(valid))]
+        self.assertEqual(plugin.validate(files(**(PREVIEW | {"settings": valid}))), BASE["id"])
+        self.reject(settings=valid + [TEXT | {"key": "extra"}])
+        self.reject(settings=[TOGGLE, TEXT | {"key": TOGGLE["key"]}])
+        self.reject(settings=[{"key": "a", "type": "text", "title": "文本"}])
+        for change in ({"key": "A"}, {"key": "_a"}, {"key": "a" * 33}, {"key": None},
+                       {"title": "\u200e任务"}, {"title": "🌱" * 25}, {"title": " "},
+                       {"type": []}, {"type": "html"}, {"default": True}, {"default": "0"},
+                       {"default": "True"}, {"options": ["true", "false"]}):
+            self.reject(settings=[TOGGLE | change])
+        for value in ("🌱" * 41, " title", "a\nb", 1, "\udfff"):
+            self.reject(settings=[TEXT | {"default": value}])
+
+    def test_choice_requires_distinct_labels_and_existing_default(self):
+        for options in (["课程"], ["课程", "课程"], ["课程", " "], ["课程", {}], ["时间", "名称"],
+                        ["课程", "a" * 49], ["课程"] + [str(i) for i in range(8)], "课程"):
+            self.reject(settings=[CHOICE | {"options": options}])
+        self.reject(settings=[CHOICE | {"default": 0}])
+
+    def test_range_no_coercion_or_off_grid_values(self):
+        for change in ({"min": 0, "max": 10000, "step": 100, "default": "0"},
+                       {"min": 0, "max": 100, "step": 1, "default": "100"}):
+            self.assertEqual(plugin.validate(files(**(PREVIEW | {"settings": [RANGE | change]}))), BASE["id"])
+        for change in ({"min": True}, {"min": -1}, {"min": 9}, {"max": 5.0}, {"max": 10001},
+                       {"step": 0}, {"step": False}, {"step": 3}, {"step": "2"}, {"max": 203},
+                       {"default": "8"}, {"default": "05"}, {"default": 5}, {"default": "５"},
+                       {"default": "11"}, {"default": "0"}):
+            self.reject(settings=[RANGE | change])
+        raw = files(**(PREVIEW | {"settings": [RANGE]}))
+        raw["manifest.json"] = raw["manifest.json"].replace(b'"min": 1', b'"min": -0')
+        with self.assertRaisesRegex(ValueError, "负号"):
+            plugin.validate(raw)
+
+    def test_inputs_and_samples_are_distinct_subsets(self):
+        for field, declared, label, limit in (("inputs", "requires", "title", 48),
+                                               ("samples", "provides", "preview", 120)):
+            capabilities = [f"sample.task{i}@1" for i in range(9)]
+            rows = [{"capability": c, label: "🌱" * (limit // 2)} for c in capabilities]
+            config = {declared: capabilities, field: rows[:8]}
+            self.assertEqual(plugin.validate(files(**(PREVIEW | config))), BASE["id"])
+            for bad in (rows, rows[:1] * 2, [rows[0] | {"capability": "sample.task0@2"}],
+                        [rows[0] | {"capability": []}], [rows[0] | {"extra": 1}],
+                        [{"capability": capabilities[0]}], [rows[0] | {label: ""}],
+                        [rows[0] | {label: "a" * (limit + 1)}]):
+                self.reject(**{declared: capabilities, field: bad})
 
 
 if __name__ == "__main__":
