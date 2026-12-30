@@ -9,12 +9,12 @@ import { build } from 'esbuild'
 // Only the trusted SDK itself runs here. Plugin sources stay on the compiler side.
 const sdk = await build({
   stdin: {
-    contents: ['index', 'page', 'chaoxing', 'schedule'].map(name => "export * from './src/" + name + "'").join(';'),
+    contents: ['index', 'page', 'chaoxing', 'schedule', 'workspace'].map(name => "export * from './src/" + name + "'").join(';'),
     resolveDir: process.cwd(),
   },
   bundle: true, write: false, format: 'esm',
 })
-const { definePage, definePlugin, serve, ServiceError, chaoxingRecords, scheduleSource, scheduleService } = await import(
+const { definePage, definePlugin, serve, ServiceError, chaoxingRecords, scheduleSource, scheduleService, scheduleWorkspace } = await import(
   'data:text/javascript;base64,' + Buffer.from(sdk.outputFiles[0].contents).toString('base64')
 )
 const run = { kind: 'run', settings: { pages: '20' }, capability: '', payload: '' }
@@ -609,4 +609,59 @@ test('wrong input or return types stop the build before packaging', () => {
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
+})
+
+test('grid, pager, form and nested page events are bounded before exchange', async () => {
+  const grid = { type: 'grid', id: 'table', label: '活动', columns: ['一', '二'], rows: ['1', '2'],
+    activeColumn: 0, cells: [{ row: 0, col: 1, span: 2, label: '讨论', tone: 'accent' }] }
+  const form = { type: 'form', id: 'editor', label: '修改', fields: [{ label: '名称', value: '', max: 48 }], submit: '保存' }
+  const pager = { type: 'pager', id: 'week', label: '第二周', index: 2, count: 3 }
+  const view = nodes => ({ ...initial, back: 1, sections: [{ ...section, nodes }] })
+  const input = definePage({ render: () => view([pager, grid, form]) })
+  for (const [target, value] of [['week', 'next'], ['table', '0,1'], ['editor', '["课程"]'], ['@back', '']]) {
+    assert.equal(await input(page(target, value, 'overview'), () => ok(null)), 'rendered')
+  }
+  const reject = () => assert.fail('invalid frame or event reached the bridge')
+  for (const value of ['16,0', '0,7', '01,0', '[]', '["\\u0000"]', '["123",1]', '[', '["' + 'a'.repeat(97) + '"]']) {
+    await assert.rejects(input(page('table', value), reject), TypeError)
+  }
+  for (const bad of [
+    { ...pager, count: 1 }, { ...pager, index: 0 }, { ...form, fields: [{ label: 'x', value: 'ab', max: 1 }] },
+    { ...grid, cells: [...grid.cells, { row: 1, col: 1, label: '重叠' }] }, { ...grid, activeColumn: 2 },
+    { ...grid, empty: 2 }, { ...grid, cells: [{ row: 0, col: 0, span: null, label: '越界' }] },
+  ]) await assert.rejects(definePage({ render: () => view([bad]) })(page(), reject), TypeError)
+  const big = { ...grid, columns: Array(7).fill(''), rows: Array(16).fill('') }
+  await assert.rejects(definePage({ render: () => view([big, { ...big, id: 'extra' }]) })(page(), reject), TypeError)
+})
+
+test('activation and source revisions require typed host replies', async () => {
+  const token = 'e'.repeat(64)
+  const api = definePlugin({ async run(ctx) {
+    return [await ctx.activation(), await ctx.sourceRevision(service)].join('/')
+  } })
+  for (const mode of ['trial', 'none', 'submit', 'button']) {
+    assert.equal(await api(run, raw => {
+      const req = JSON.parse(raw)
+      if (req.op === 'activation') return ok(mode)
+      assert.deepEqual(req, { op: 'sourceRevision', capability: service.capability })
+      return ok(token)
+    }), mode + '/' + token)
+  }
+  await assert.rejects(api(run, () => ok('keyboard')), { code: 'invalid_reply' })
+  await assert.rejects(api(run, () => ok('submit')), { code: 'invalid_reply' })
+})
+
+test('editable schedules have a separate contract with typed weekly metadata and versioned mutations', () => {
+  assert.equal(scheduleWorkspace.capability, 'schedule.workspace@1')
+  const query = scheduleWorkspace.request({ op: 'week', week: 1 })
+  const data = { term: '春', start: '2027-02-22', weeks: 18, week: 1, courses: [] }
+  const response = { op: 'week', data, cache: false, version: 'abc', custom: {} }
+  assert.deepEqual(scheduleWorkspace.reply(response, query), response)
+  assert.throws(() => scheduleWorkspace.reply(data, query))
+  assert.throws(() => scheduleWorkspace.request({ op: 'toggle', id: '1', week: 1 }))
+  assert.throws(() => scheduleWorkspace.reply({ op: 'saved' }, query))
+  assert.throws(() => scheduleWorkspace.reply({ ...response, custom: { missing: '1' } }, query))
+  assert.throws(() => scheduleWorkspace.request({ op: 'save', week: 2, version: 'a',
+    rule: { kind: 'hide', weeks: [2, 2], target: 'foo' } }))
+  assert.throws(() => scheduleWorkspace.reply({ op: 'calendar', counts: [[0]], term: '春', start: data.start, weeks: 1 }))
 })

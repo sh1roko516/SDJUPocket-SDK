@@ -18,7 +18,26 @@ type StandardNode = { readonly hint?: string } & (
   | (Selection & { readonly type: 'choice' })
   | (Selection & { readonly type: 'tabs' })
 )
+export type GridCell = Interactive & {
+  readonly row: number
+  readonly col: number
+  readonly span?: number
+  readonly label: string
+  readonly hint?: string
+  readonly tone?: 'normal' | 'accent' | 'urgent'
+}
+
+export interface FormField {
+  readonly label: string
+  readonly value: string
+  readonly max: number
+}
+
 export type PageNode = NodeLabel & (
+  | { readonly type: 'pager', readonly index: number, readonly count: number }
+  | { readonly type: 'form', readonly fields: readonly FormField[], readonly submit: string }
+  | { readonly type: 'grid', readonly columns: readonly string[], readonly rows: readonly string[],
+      readonly cells: readonly GridCell[], readonly activeColumn?: number, readonly empty?: 0 | 1 }
   | StandardNode
   | { readonly type: 'metrics', readonly labels: readonly string[], readonly values: readonly string[] }
 )
@@ -30,7 +49,7 @@ export interface PageSection {
 }
 
 export type PageFrame =
-  | { readonly op: 'render', readonly state: string, readonly sections: readonly PageSection[] }
+  | { readonly op: 'render', readonly back?: 1, readonly state: string, readonly sections: readonly PageSection[] }
   | { readonly op: 'patch', readonly state: string, readonly changes: readonly PageNode[] }
 
 export interface PageEvent {
@@ -57,7 +76,7 @@ function only(value: object, keys: readonly string[]) {
 
 // Host updates live outside the node ID namespace and require a complete frame.
 function hostUpdate(target: string) {
-  return target === '@tick' || target === '@refresh'
+  return target === '@tick' || target === '@refresh' || target === '@back'
 }
 
 function readEvent(payload: string): PageEvent {
@@ -67,7 +86,16 @@ function readEvent(payload: string): PageEvent {
   check(typeof event.target === 'string' && typeof event.value === 'string', 'event')
   if (event.target === '') check(event.state === '' && event.value === '', 'initial event')
   else if (hostUpdate(event.target)) check(event.value === '', 'host event')
-  else check(id.test(event.target) && /^(?:[0-3])?$/.test(event.value), 'event')
+  else {
+    check(id.test(event.target), 'event target')
+    if (event.value.startsWith('[')) {
+      check(utf8Size(event.value) <= 1536, 'form event size')
+      let values: unknown
+      try { values = JSON.parse(event.value) } catch { throw new TypeError('Invalid form event') }
+      check(Array.isArray(values) && values.length > 0 && values.length <= 8 &&
+        values.every(value => isLabel(value, 96, true)), 'form event')
+    } else check(/^(?:[0-3]|previous|next|open|(?:[0-9]|1[0-5]),[0-6])?$/.test(event.value), 'event')
+  }
   return Object.freeze(event)
 }
 
@@ -80,6 +108,10 @@ function list<T>(items: readonly T[], max: number): readonly T[] {
   return items
 }
 
+function integer(value: number, min: number, max: number): boolean {
+  return Number.isInteger(value) && value >= min && value <= max
+}
+
 function checkFrame(raw: string, requireRender: boolean) {
   check(raw.length <= 16384 && utf8Size(raw) <= 16384, 'frame size')
   const fields = ['id', 'type', 'label', 'hint']
@@ -88,6 +120,7 @@ function checkFrame(raw: string, requireRender: boolean) {
   checkState(frame.state)
   const ids = new Set<string>()
   let count = 0
+  let gridSlots = 0
 
   function unique(key: string) {
     check(typeof key === 'string' && id.test(key) && !ids.has(key), 'id')
@@ -101,6 +134,47 @@ function checkFrame(raw: string, requireRender: boolean) {
     if ('hint' in item) label(item.hint!, item.type === 'record' ? 256 : 160, true)
     if ('enabled' in item) check(item.enabled === 0 || item.enabled === 1, 'enabled')
     switch (item.type) {
+      case 'pager':
+        only(item, ['id', 'type', 'label', 'index', 'count'])
+        return check(integer(item.count, 1, 30) && integer(item.index, 1, item.count), 'pager')
+      case 'form':
+        only(item, ['id', 'type', 'label', 'fields', 'submit'])
+        label(item.submit, 24)
+        for (const field of list(item.fields, 8)) {
+          only(field, ['label', 'value', 'max'])
+          label(field.label, 24)
+          check(integer(field.max, 1, 96), 'field length')
+          label(field.value, field.max, true)
+        }
+        return
+      case 'grid': {
+        only(item, ['id', 'type', 'label', 'columns', 'rows', 'cells', 'activeColumn', 'empty'])
+        for (const name of list(item.columns, 7)) label(name, 16, true)
+        for (const name of list(item.rows, 16)) label(name, 16, true)
+        const width = item.columns.length
+        const height = item.rows.length
+        gridSlots += width * height
+        check(gridSlots <= 128 && Array.isArray(item.cells) && item.cells.length <= width * height, 'grid size')
+        if ('empty' in item) check(item.empty === 0 || item.empty === 1, 'empty')
+        if ('activeColumn' in item) check(integer(item.activeColumn!, 0, width - 1), 'column')
+        const used = new Set<number>()
+        for (const cell of item.cells) {
+          only(cell, ['row', 'col', 'span', 'label', 'hint', 'tone', 'enabled'])
+          const span = 'span' in cell ? cell.span! : 1
+          check(integer(cell.row, 0, height - 1) && integer(cell.col, 0, width - 1) &&
+            integer(span, 1, height - cell.row), 'grid position')
+          label(cell.label, 80, true)
+          if ('hint' in cell) label(cell.hint!, 80, true)
+          if ('enabled' in cell) check(cell.enabled === 0 || cell.enabled === 1, 'cell enabled')
+          if ('tone' in cell) check(cell.tone === 'normal' || cell.tone === 'accent' || cell.tone === 'urgent', 'tone')
+          for (let i = 0; i < span; i++) {
+            const key = (cell.row + i) * width + cell.col
+            check(!used.has(key), 'grid overlap')
+            used.add(key)
+          }
+        }
+        return
+      }
       case 'text': return only(item, fields)
       case 'record':
         only(item, [...fields, 'detail', 'badge', 'tone'])
@@ -132,7 +206,8 @@ function checkFrame(raw: string, requireRender: boolean) {
   }
 
   if (frame.op === 'render') {
-    only(frame, ['op', 'sections', 'state'])
+    only(frame, ['op', 'sections', 'state', 'back'])
+    if ('back' in frame) check(frame.back === 1, 'back')
     for (const section of list(frame.sections, 32)) {
       only(section, ['id', 'title', 'nodes'])
       unique(section.id)

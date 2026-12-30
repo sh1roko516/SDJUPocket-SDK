@@ -43,6 +43,10 @@ export interface Context {
     read(request: ChaoxingRequest): Promise<ChaoxingReply | null>
   }
   call<Q, R>(service: Service<Q, R>, request: NoInfer<Q>): Promise<R>
+  /** Describes the immediate page gesture. A trial never carries a gesture. */
+  activation(): Promise<'none' | 'button' | 'submit' | 'trial'>
+  /** Opaque cache discriminator. Does not convey a grant or guarantee freshness. */
+  sourceRevision<Q, R>(service: Service<Q, R>): Promise<string>
   /** Ordered, opaque identifiers for this input. Only the candidate is visible during trial. */
   sources<Q, R>(service: Service<Q, R>): Promise<readonly string[]>
   callSource<Q, R>(service: Service<Q, R>, source: string, request: NoInfer<Q>): Promise<R>
@@ -132,6 +136,18 @@ function connect(settings: Input['settings'], exchange: Exchange, trial?: Trial)
       },
     },
     call: (service, request) => call(service, request),
+    async activation() {
+      const kind = trial ? 'trial' : await send({ op: 'activation' })
+      if (kind !== 'none' && kind !== 'button' && kind !== 'submit' && kind !== 'trial') {
+        throw new ServiceError('invalid_reply')
+      }
+      return kind
+    },
+    async sourceRevision(service) {
+      const token = await send({ op: 'sourceRevision', capability: service.capability })
+      if (!isSource(token)) throw new ServiceError('invalid_reply')
+      return token
+    },
     async sources(service) {
       const text = await send({ op: 'sources', capability: service.capability })
       if (text === null) throw new ServiceError('missing_reply')

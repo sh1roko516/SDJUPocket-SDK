@@ -2,6 +2,11 @@
 
 ## 未发布
 
+### Dev 45 原生网格与可编辑课表
+
+- 新增 `pager`、`grid`、`form`，校验跨行位置、页码、字段数量和事件内容。完整帧可用 `back: 1` 接收系统返回。保持已有控件和补丁格式兼容。
+- 新增 `ctx.activation()` 和 `ctx.sourceRevision()`，服务可识别本地编辑操作和缓存变化。新增 `schedule.workspace@1` 的请求与回复校验，保持 `schedule.service@1` 为只读契约。
+
 ### Dev 44 服务选源和周课表
 
 - 格式 4 的服务和格式 6 的页面可在 `inputs` 声明 `mode`。每个输入可选一个来源（`single`）或最多三个有顺序的来源（`multiple`）。同一清单须全部声明或全部省略。新模式最多申请 `local.storage`，不支持事件、学校会话和学习记录。旧清单保留原行为。
