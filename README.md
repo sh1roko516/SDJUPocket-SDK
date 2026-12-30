@@ -9,6 +9,11 @@
 | 在开发版试验服务选源或运行本地计算 | [插件平台预览](platform-preview/README.md) · [专注计划](platform-preview/examples/demo.focus) | 格式 1、2 只预览，格式 3 支持读取本插件设置并输出文本 |
 | 用 TypeScript 实现本地服务、跨插件调用、存储和事件 | [服务开发指南](platform-preview/typescript/README.md) · [跨插件调用示例](platform-preview/typescript/examples/demo.planner) | Dev 37 起，格式 4，`service@1` |
 | 让插件查询经用户授权的模拟教务数据 | [会话查询指南](platform-preview/typescript/README.md#学校会话查询) · [教务查询示例](platform-preview/typescript/examples/demo.enrolments) | Dev 38 起，格式 5，`school.query` |
+| 给插件添加可交互的原生页面 | [页面开发指南](platform-preview/typescript/README.md#原生页面) · [学习清单](platform-preview/typescript/examples/demo.checklist) | Dev 39 起，格式 6，`page@1` |
+
+## 体验插件页面
+
+在口袋电机 Dev 39 安装「学习清单」并打开页面。勾选一项，进度更新为 33%。切换到「已完成」即可只看完成项，关闭再打开仍能看到之前的进度。示例完全离线，页面逻辑由插件提供，控件由宿主绘制。[查看 TypeScript 实现](platform-preview/typescript/examples/demo.checklist/main.ts)
 
 ## 试用学校会话查询
 
