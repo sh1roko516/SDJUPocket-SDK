@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- Dev 50 新增[考试与成绩契约](platform-preview/typescript/ACADEMIC.md)。`@sdjupocket/sdk/academic` 为学校来源和记录服务提供独立能力名与相同的分页校验。保留考试附注、课程附加字段、各学期 GPA、缓存采集时间和部分失败提示。按实际返回数量翻页，拒绝错栏、无效游标、未声明字段和超过 12 KiB 的回复。
+
 - Dev 49 增加[本地提醒](platform-preview/typescript/REMINDERS.md)。服务和页面插件可声明 `local.reminders@1`，在独立只读入口提供未来 24 小时内最多 10 个事件。校验事件标识、时间窗口、文本和序列化大小，拒绝普通服务或试读调用。补充[桌面小组件](platform-preview/typescript/OVERVIEW.md)复用概览卡片的授权说明。
 
 - Dev 48 新增[概览卡片与只读订阅](platform-preview/typescript/OVERVIEW.md)。服务和页面插件可声明 `local.overview@1`，用 `overview(ctx, request)` 生成摘要。SDK 单独分派宿主订阅，限制上下文并校验卡片字段、时间和文本长度。新增普通调用冒充订阅、权限范围、请求格式及卡片上限的回归测试。

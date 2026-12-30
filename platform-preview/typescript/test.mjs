@@ -9,12 +9,13 @@ import { build } from 'esbuild'
 // Only the trusted SDK itself runs here. Plugin sources stay on the compiler side.
 const sdk = await build({
   stdin: {
-    contents: ['index', 'page', 'chaoxing', 'schedule', 'workspace'].map(name => "export * from './src/" + name + "'").join(';'),
+    contents: ['index', 'page', 'chaoxing', 'schedule', 'workspace', 'academic'].map(name => "export * from './src/" + name + "'").join(';'),
     resolveDir: process.cwd(),
   },
   bundle: true, write: false, format: 'esm',
 })
-const { definePage, definePlugin, serve, ServiceError, chaoxingRecords, scheduleSource, scheduleService, scheduleWorkspace } = await import(
+const { definePage, definePlugin, serve, ServiceError, chaoxingRecords, scheduleSource, scheduleService, scheduleWorkspace,
+  academicSource, academicRecords } = await import(
   'data:text/javascript;base64,' + Buffer.from(sdk.outputFiles[0].contents).toString('base64')
 )
 const run = { kind: 'run', settings: { pages: '20' }, capability: '', payload: '' }
@@ -194,6 +195,85 @@ test('trial rejects side effects, unrelated services, missing calls and invalid 
   })(trial, () => ok('42')), { code: 'invalid_trial' })
   for (const value of [null, false, 123, {}, ' ', '', ' a', 'a ', 'a\nb', 'a\u202eb', '\ud800', '📘'.repeat(60) + 'a']) {
     await assert.rejects(invoke(async ctx => { await read(ctx); return value })(trial, wire), { code: 'invalid_trial' })
+  }
+})
+
+const examQuery = { column: 'exams', group: 0, offset: 0, refresh: false }
+const examGroup = { name: '待考', count: 1, finished: false, notes: ['携带证件'] }
+const examRow = { title: '示例考试', type: '期末', time: '', place: '', fields: { 座位: '3' } }
+const examPage = {
+  column: 'exams', group: 0, offset: 0, updatedAt: 1812345678900, cached: false,
+  groups: [examGroup], rows: [examRow],
+}
+const gradeQuery = { column: 'grades', group: 1, offset: 5, refresh: true }
+const gradeGroup = { name: '秋季', semester: '2', count: 7, gpa: { average: '3.20', credits: '15.5', count: 6 } }
+const gradeRow = { title: '示例课程', score: '良好', credits: '2.5', points: '', passed: null,
+  fields: { 课程性质: '必修' }, included: true, converted: '3.0' }
+const gradePage = {
+  column: 'grades', group: 1, offset: 5, updatedAt: examPage.updatedAt, cached: true, warning: '刷新失败',
+  groups: [
+    { name: '春季', semester: '3', count: 0, problem: '暂不可用', gpa: { average: '', credits: '0', count: 0 } },
+    gradeGroup,
+  ],
+  rows: [gradeRow],
+}
+
+test('academic sources and records share the column contract and allow short pages and empty groups', async () => {
+  for (const [service, capability] of [[academicSource, 'academic.source@1'], [academicRecords, 'academic.records@1']]) {
+    assert.equal(service.capability, capability)
+    for (const [query, reply] of [[gradeQuery, gradePage], [examQuery, examPage],
+      [examQuery, { ...examPage, groups: [], rows: [] }],
+      [gradeQuery, { ...gradePage, groups: [gradePage.groups[0]], group: 0, offset: 0, rows: [] }],
+      [gradeQuery, { ...gradePage, groups: [gradeGroup], group: 0, offset: 0 }],
+      [gradeQuery, { ...gradePage, groups: [gradeGroup, gradePage.groups[0]], offset: 0, rows: [] }]]) {
+      const invoke = definePlugin({ run: async ctx => JSON.stringify(await ctx.call(service, query)) })
+      const wire = { capability, payload: JSON.stringify(query) }
+      const result = await serve(service, wire, parsed => {
+        assert.deepEqual(parsed, query)
+        return reply
+      })
+      assert.deepEqual(JSON.parse(await invoke(run, raw => {
+        assert.deepEqual(JSON.parse(raw), { op: 'call', ...wire })
+        return ok(result)
+      })), reply)
+    }
+  }
+})
+
+test('academic cursors reject wrong columns, unexpected rewinds, overshoots and missing records', () => {
+  for (const query of [null, {}, [], { ...gradeQuery, column: 'other' }, { ...gradeQuery, source: 'A' },
+    { ...examQuery, group: 48 }, { ...examQuery, group: -1 }, { ...examQuery, offset: 2000 },
+    { ...examQuery, offset: 2.5 }, { ...examQuery, refresh: 1 }]) {
+    assert.throws(() => academicSource.request(query), TypeError)
+  }
+  assert.throws(() => academicRecords.reply(gradePage, examQuery), TypeError)
+  for (const bad of [{ group: 0, offset: 0, rows: [] }, { offset: 0 }, { offset: 6 }, { offset: 7 },
+    { rows: [] }, { rows: Array(3).fill(gradeRow) }, { groups: Array(49).fill(gradeGroup) }]) {
+    assert.throws(() => academicSource.reply({ ...gradePage, ...bad }, gradeQuery), TypeError)
+  }
+  const full = { ...examPage, groups: [{ ...examGroup, count: 2000 }] }
+  assert.equal(academicSource.reply({ ...full, rows: Array(5).fill(examRow) }).rows.length, 5)
+  assert.throws(() => academicSource.reply({ ...full, rows: Array(6).fill(examRow) }), TypeError)
+})
+
+test('academic records validate all groups, GPA, supplementary fields and the UTF-8 budget', () => {
+  const fails = (page, patch) => assert.throws(() => academicRecords.reply({ ...page, ...patch }),
+    { name: 'TypeError', message: 'Invalid academic records' })
+  for (const patch of [{ warning: 'x\n' }, { warning: null }, { warning: undefined }, { token: '' },
+    { updatedAt: 0 }, { cached: 1 }, { rows: [gradeRow] }]) fails(examPage, patch)
+  for (const patch of [{ count: 2001 }, { name: '' }, { finished: 0 }, { notes: ['a\nb'] },
+    { notes: Array(9).fill('x') }, { semester: '2' }]) fails(examPage, { groups: [{ ...examGroup, ...patch }] })
+  for (const patch of [{ fields: [] }, { fields: { A: 1 } }, { fields: { '': 'x' } },
+    { fields: { A: 'x'.repeat(513) } }, { title: '汉'.repeat(129) }, { type: null }, { score: '' }]) {
+    fails(examPage, { rows: [{ ...examRow, ...patch }] })
+  }
+  const largeFields = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [String(i), '汉'.repeat(512)]))
+  fails(examPage, { rows: [{ ...examRow, fields: largeFields }] })
+  for (const patch of [{ passed: 0 }, { converted: '' }, { included: null }, { score: 0 }, { time: 'x' }]) {
+    fails(gradePage, { rows: [{ ...gradeRow, ...patch }] })
+  }
+  for (const patch of [{ credits: '0' }, { average: ' ' }, { average: '3.5e0' }, { count: 0 }, { count: 8 }]) {
+    fails(gradePage, { groups: [{ ...gradeGroup, gpa: { ...gradeGroup.gpa, ...patch } }, gradeGroup] })
   }
 })
 
