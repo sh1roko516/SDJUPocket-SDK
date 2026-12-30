@@ -16,6 +16,8 @@ Dev 42 增加 `tabs`、`metrics` 和 `record` 三种通用节点，用于切换�
 
 Dev 38 开始支持格式 5。安装内置「上海电机学院适配器示例」，用[教务查询](typescript/examples/demo.enrolments)读取模拟账号下的课程和学分。[授权步骤、请求格式和校验边界](typescript/README.md#学校会话查询)
 
+Dev 43 起，格式 6 页面可以用 [`ctx.session.propose`](typescript/README.md#学校操作提案) 发起模拟选课和退课提案。页面渲染后，由宿主显示实际操作并让用户单独确认。模拟数据留在本机，不连接学校。
+
 ## TypeScript 服务
 
 格式 4 从 Dev 37 开始支持。安装「书目服务」和「学习计划」，在学习计划中选择推荐书目来源并运行，即可观察两个独立插件之间的调用、事件和本地进度。[开发指南与打包步骤](typescript/README.md) · [示例契约](typescript/examples/books.ts)
@@ -152,7 +154,9 @@ python -B platform-preview/plugin.py build platform-preview/examples/demo.person
 
 压缩包仅含根目录下的 `manifest.json` 和 `main.js`，按此顺序写入，使用 ZIP_STORED，固定权限与时间戳。两者均为无 BOM 的 UTF-8 文本。清单上限 64 KiB，入口上限 128 KiB。入口至少包含一个非空白字符。工具不检查 JavaScript 语法。`check` 对文件逐字节检查本工具的打包格式。Dev 导入还兼容通过宿主结构校验的 DEFLATE 及不同 ZIP 元数据，整包上限 256 KiB。内置示例由 Gradle 从同样的源文件构建，整包摘要可不同。
 
-[格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。[格式 3](#纯计算插件) 再增加 `execution` 并限制服务与权限声明。[格式 4](typescript/README.md) 和格式 3 的字段集合一致，要求 `execution` 为 `service@1`，且 `inputs` 和 `samples` 分别完整覆盖 `requires` 和 `provides`。[格式 5](typescript/examples/demo.enrolments/manifest.json) 在格式 4 基础上新增 `requests`，并要求声明 `school.query`。[格式 6](typescript/examples/demo.checklist/manifest.json) 使用 `page@1`，字段与格式 5 相同，`requests` 允许为空数组，只有非空时才必须且可以声明 `school.query`。各版本字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
+[格式 1](examples/demo.course-selection/manifest.json) 仅含以下十个字段。[格式 2](examples/demo.tasks/manifest.json) 另有三个字段。[格式 3](#纯计算插件) 再增加 `execution` 并限制服务与权限声明。[格式 4](typescript/README.md) 和格式 3 的字段集合一致，要求 `execution` 为 `service@1`，且 `inputs` 和 `samples` 分别完整覆盖 `requires` 和 `provides`。[格式 5](typescript/examples/demo.enrolments/manifest.json) 在格式 4 基础上新增 `requests`，并要求声明 `school.query`。[格式 6](typescript/examples/demo.checklist/manifest.json) 使用 `page@1`，字段与格式 5 相同，`requests` 允许为空数组，只有非空时才必须且可以声明 `school.query`。各版本顶层字段全部必填，所有层级均拒绝未知字段与重复键。未用的数组填 `[]`，依赖映射填 `{}`。
+
+Dev 43 支持在 `requests` 每项中选填 `mode`，省略时按 `query` 处理。仅格式 6 可声明 `action`，每个操作所属会话都必须同时声明查询。只要有操作，权限就必须恰好为 `school.query` 和 `school.action`，普通服务的 `requires`、`provides`、`inputs` 和 `samples` 均须为空。只查询的插件不能申请 `school.action`。
 
 | 字段 | 约束 |
 | --- | --- |

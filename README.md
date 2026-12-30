@@ -12,6 +12,7 @@
 | 给插件添加可交互的原生页面 | [页面开发指南](platform-preview/typescript/README.md#原生页面) · [学习清单](platform-preview/typescript/examples/demo.checklist) | Dev 39 起，格式 6，`page@1` |
 | 签名发布页面插件并核对更新来源 | [密钥、签名与验签](platform-preview/README.md#页面插件签名) | Dev 40 起，格式 6 可选签名，需 Python 的 `cryptography` 包 |
 | 为页面选择学习通记录来源，按紧急度或课程查看待交作业，分页读取课程和考试 | [学习记录指南](platform-preview/typescript/README.md#学习记录) · [类型和校验](platform-preview/typescript/src/chaoxing.ts) | Dev 42，格式 6，`chaoxing.records.read@1` |
+| 让用户在宿主预览并确认模拟选课或退课 | [学校操作提案](platform-preview/typescript/README.md#学校操作提案) | Dev 43，格式 6，`school.query` 和 `school.action` |
 
 ## 体验插件页面
 

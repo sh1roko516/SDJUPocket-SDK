@@ -43,7 +43,7 @@ python -B ../plugin.py check ../../dist/platform-preview/demo.planner.sdplugin
 
 ### 创建页面
 
-复制[学习清单的清单文件](examples/demo.checklist/manifest.json)，修改插件 ID 和名称。格式 6 使用 `"execution": "page@1"`，其余字段与[格式 5](#格式-5-清单)相同。只做本地交互时仍要写 `"requests": []`，此时不能声明 `school.query`。需要学校数据时，按格式 5 声明非空查询列表、适配器依赖和权限。服务选源、设置、普通存储和事件沿用[服务接口](#生命周期与接口)。
+复制[学习清单的清单文件](examples/demo.checklist/manifest.json)，修改插件 ID 和名称。格式 6 使用 `"execution": "page@1"`，其余字段与[格式 5](#格式-5-清单)相同。只做本地交互时仍要写 `"requests": []`，此时不能声明 `school.query` 或 `school.action`。只查询学校数据时，按格式 5 声明非空查询列表、适配器依赖和权限。服务选源、设置、普通存储和事件沿用[服务接口](#生命周期与接口)。要让用户确认模拟选课或退课，请遵循[学校操作提案](#学校操作提案)的权限限制。
 
 这个最小示例只在页面打开期间保留开关状态，无需权限，可以将 `permissions` 设为 `[]`。
 
@@ -187,7 +187,7 @@ Dev 38 的[教务查询](examples/demo.enrolments/main.ts)通过用户指定的�
 ```
 
 - `permissions` 必须含 `school.query`，可按需声明 `local.storage` 和 `local.events`。
-- `requests` 为 1 至 8 项数组。每项只能包含上述三个字符串字段。`provider` 必须出现在 `dependencies`，并由对应适配器提供完整、版本匹配的会话能力。插件依赖版本与会话能力主版本独立判断。
+- `requests` 为 1 至 8 项数组。每项必须包含上述三个字符串字段。Dev 43 起可另填 `"mode": "query"`，省略时仍按查询处理。兼容旧宿主时请省略 `mode`。`provider` 必须出现在 `dependencies`，并由对应适配器提供完整、版本匹配的会话能力。插件依赖版本与会话能力主版本独立判断。
 - 同一 `session` 绑定一个提供者，可声明多个不同操作。每个 `session` 和 `operation` 的组合只能出现一次。当前插件不能将该会话同时声明在普通 `requires` 或 `provides` 中。`operation` 遵循[点分标识规范](../README.md#包规范)。
 - 清单只声明需求。Dev 38 仅开放内置示例适配器的上述模拟只读操作。用户需单独授权，模拟账号切换、退出或会话过期后需重新授权。同名适配器不能自动获得信任。
 
@@ -206,6 +206,69 @@ const body = await ctx.session.query(
 成功时返回响应正文字符串。示例格式为 `{"term":"fall","courses":[{"name":"高等数学","credits":4}]}`。先解析 JSON，核对学期与请求一致，再验证每项的课程名和学分。请求被拒绝或返回值缺失时 SDK 抛出 `ServiceError`。凭据、Cookie 和响应头不进入插件。
 
 原始消息为 `{"op":"query","session":"sdju.jwgl.session@1","operation":"demo.enrolments.read","params":"{\"term\":\"fall\"}"}`，其中 `params` 是 JSON 字符串。返回信封沿用文末的入口协议。
+
+## 学校操作提案
+
+Dev 43 的模拟教务支持选课与退课。插件查询并解析课程，用户按下按钮后，插件将一项请求交给宿主暂存。页面成功渲染后，宿主独立显示账号、课程和操作，用户可以取消或确认。模拟操作只影响本机虚构数据。
+
+### 声明查询和操作
+
+在独立目录保存下面的 `manifest.json` 和 `main.ts`，按[从源码开始](#从源码开始)里的命令构建该目录。安装「上海电机学院适配器示例」和构建出的插件，选择模拟账号，分别授权查询、选课和退课。
+
+```json
+{
+  "format": 6, "kind": "extension", "id": "demo.selection-button",
+  "name": "模拟选课按钮", "version": "1.0.0", "entry": "main.js", "execution": "page@1",
+  "dependencies": { "school.sdju": "1.0.0" },
+  "permissions": ["school.query", "school.action"],
+  "requests": [
+    { "provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "demo.selection.read" },
+    { "provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "demo.selection.add", "mode": "action" },
+    { "provider": "school.sdju", "session": "sdju.jwgl.session@1", "operation": "demo.selection.drop", "mode": "action" }
+  ],
+  "settings": [], "requires": [], "inputs": [], "provides": [], "samples": []
+}
+```
+
+- 仅格式 6 页面可以声明 `"mode": "action"`。每个有操作的会话至少需要同一提供者、同一会话的一项查询。查询和操作合计最多 8 项，同一会话内的操作名不可重复。
+- 有操作时权限恰好为 `school.query` 和 `school.action`，不能另加存储、事件或其他权限。`requires`、`inputs`、`provides`、`samples` 均为空数组。只读插件不能声明 `school.action`。
+- 每个页面按钮的点击回合最多发起一次提案。首次渲染、宿主刷新、切换选项、服务调用均不能发起提案。操作名与参数须符合宿主的模拟策略，清单无法自行开放操作。
+
+### 在按钮事件中暂存提案
+
+本例只读取模拟课程 `M101` 的选中状态。每次都先查询，避免在旧页面上将一次选课点击意外解释为退课。用户确认并执行成功后，宿主重新打开页面，初始事件再次查询课程。
+
+```ts
+import { definePage } from '@sdjupocket/sdk/page'
+
+const session = 'sdju.jwgl.session@1'
+const id = 'M101'
+
+export const invoke = definePage({
+  async render(ctx, { target }) {
+    const data: unknown = JSON.parse(await ctx.session.query(session, 'demo.selection.read', {}))
+    if (!data || typeof data !== 'object' || !('courses' in data) || !Array.isArray(data.courses)) {
+      throw new Error('无法读取模拟课程')
+    }
+    const rows = data.courses.filter(course => course?.id === id)
+    if (rows.length !== 1 || typeof rows[0].selected !== 'boolean') throw new Error('课程状态无效')
+    const selected = rows[0].selected
+    const button = selected ? 'drop' : 'add'
+    if (target === button) {
+      const operation = selected ? 'demo.selection.drop' : 'demo.selection.add'
+      await ctx.session.propose(session, operation, { id })
+    }
+    return {
+      op: 'render', state: '',
+      sections: [{ id: 'course', title: selected ? 'M101 已选' : 'M101 未选', nodes: [
+        { id: button, type: 'button', label: selected ? '预览模拟退课' : '预览模拟选课' },
+      ] }],
+    }
+  },
+})
+```
+
+`ctx.session.propose(session, operation, params)` 接收字符串映射，返回 `Promise<void>`。原始消息为 `{"op":"propose","session":"sdju.jwgl.session@1","operation":"demo.selection.add","params":"{\"id\":\"M101\"}"}`。只有 `{"ok":true,"value":null}` 表示宿主已暂存请求。拒绝或成功值异常时 SDK 抛出 `ServiceError`。插件没有确认接口，不能在提案返回时提前改变选中状态。用户取消后应能看到原来的选中状态。
 
 ## 创建自己的插件
 
@@ -249,6 +312,7 @@ export const invoke = definePlugin({
 | `await ctx.storage.get(key)` | 读取本插件的字符串，缺失时为 `null` |
 | `await ctx.chaoxing.read(request)` | 仅学习通适配器读取宿主授权的[学习记录](#学习记录)，无可用快照时返回 `null` |
 | `await ctx.session.query(session, operation, params)` | 经宿主授权读取响应正文，需要格式 5 或 6，并声明 `school.query` 和对应操作。参见[学校会话查询](#学校会话查询) |
+| `await ctx.session.propose(session, operation, params)` | 在格式 6 页面按钮事件中暂存一项[学校操作提案](#学校操作提案)，需要 `school.action` 和同一会话的查询权限 |
 | `await ctx.storage.set(key, value)`、`await ctx.storage.remove(key)` | 写入或删除本插件的普通数据，需要 `local.storage`，不存凭据 |
 | `await ctx.events.emit(topic, value)` | 提供者仅在被调用期间向直接调用方发送一条事件 |
 | `await ctx.events.poll(capability, topic)` | 仅消费当前选定提供者的下一条匹配事件，空队列返回 `null` |
@@ -259,4 +323,4 @@ export const invoke = definePlugin({
 
 使用其他构建工具时，单文件入口应导出 `async function invoke(input, exchange)`。`input` 含 `settings`、`kind`、`capability` 和 `payload`。格式 4、5 手动运行时 `kind` 为 `run`，后两项为空字符串。被调用时 `kind` 为 `call`，后两项为完整能力名和请求文本。返回非空纯文本，遵循[计算插件的文本限制](../README.md#编写-compute1)，最多 4096 个 UTF-8 字节、32 行。
 
-`exchange` 在隔离工作线程上按次交换 JSON 字符串。请求对象用 `op` 指定操作，剩余字段严格对应上表，包括 `query(session, operation, params)`、`call(capability, payload)`、`get(key)`、`set(key, value)`、`remove(key)`、`emit(topic, value)`、`poll(capability, topic)`。成功结果为 `{ok: true, value: string | null}`，失败结果为 `{ok: false, error: string}`。单条请求或响应不超过 16384 个 UTF-8 字节。服务调用的 `payload`、存储值和事件值各不超过 2048 个 UTF-8 字节。SDK 将接口包装为 Promise，跨插件调用依然有预算，应显式等待每个操作，不依赖并行调度。
+`exchange` 在隔离工作线程上按次交换 JSON 字符串。请求对象用 `op` 指定操作，剩余字段严格对应上表，包括 `query(session, operation, params)`、`propose(session, operation, params)`、`call(capability, payload)`、`get(key)`、`set(key, value)`、`remove(key)`、`emit(topic, value)`、`poll(capability, topic)`。成功结果为 `{ok: true, value: string | null}`，失败结果为 `{ok: false, error: string}`。单条请求或响应不超过 16384 个 UTF-8 字节。服务调用的 `payload`、存储值和事件值各不超过 2048 个 UTF-8 字节。SDK 将接口包装为 Promise，跨插件调用依然有预算，应显式等待每个操作，不依赖并行调度。

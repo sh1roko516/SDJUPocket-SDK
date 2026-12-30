@@ -2,6 +2,13 @@
 
 ## 未发布
 
+### Dev 43 学校操作提案
+
+- 格式 5 和 6 的 `requests` 新增可选 `mode`，省略时沿用 `query`。仅格式 6 的 `page@1` 可声明 `action`。查询与操作合计最多 8 项，同一会话内操作名不可重复，每个有操作的会话都须声明查询。
+- 打包与检查核对声明和权限。操作页面只能申请 `school.query` 与 `school.action` 两项权限，不能使用普通服务、存储或事件。只读插件沿用既有权限规则。
+- TypeScript 新增 [`ctx.session.propose`](platform-preview/typescript/README.md#学校操作提案)。按钮事件可向宿主暂存一项提案。渲染后由用户在宿主确认，成功后重新打开页面查询模拟结果。SDK 不提供确认接口。
+- 新增离线测试，覆盖旧清单兼容、模式类型、同会话约束、权限与服务混用、消息顺序、拒绝和异常回执。模拟选课、退课均不接触真实教务系统。
+
 ### Dev 42 学习通接口和页面节点
 
 - 学习通适配器改用 `chaoxing.account.read` 和 `ctx.chaoxing.read`。页面通过 `chaoxing.records.read` 申请访问，使用 [`@sdjupocket/sdk/chaoxing`](platform-preview/typescript/src/chaoxing.ts) 中的 `chaoxingRecords` 调用 `chaoxing.records.read@1`。构建工具按新权限核对双方清单。Dev 41 预览插件需要更新。

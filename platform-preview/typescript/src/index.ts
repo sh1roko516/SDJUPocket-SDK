@@ -34,6 +34,8 @@ export interface Context {
   readonly session: {
     /** The host binds this operation to an approved school account. The caller only receives body text. */
     query(session: string, operation: string, params: Readonly<Record<string, string>>): Promise<string>
+    /** Stage a page action. Only the host can confirm it after rendering. Acknowledgement is not execution. */
+    propose(session: string, operation: string, params: Readonly<Record<string, string>>): Promise<void>
   }
   readonly chaoxing: {
     /** Provider only. A missing authorized snapshot is distinct from an empty list. */
@@ -92,6 +94,10 @@ function connect(settings: Input['settings'], exchange: Exchange): Context {
         const text = await send({ op: 'query', session, operation, params: encode(params) })
         if (text === null) throw new ServiceError('missing_reply')
         return text
+      },
+      async propose(session, operation, params) {
+        const ack = await send({ op: 'propose', session, operation, params: encode(params) })
+        if (ack !== null) throw new ServiceError('invalid_reply')
       },
     },
     chaoxing: {
