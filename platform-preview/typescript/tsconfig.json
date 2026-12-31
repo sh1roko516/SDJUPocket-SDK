@@ -13,6 +13,7 @@
       "@sdjupocket/sdk": ["./src/index.ts"],
       "@sdjupocket/sdk/page": ["./src/page.ts"],
       "@sdjupocket/sdk/chaoxing": ["./src/chaoxing.ts"],
+      "@sdjupocket/sdk/academic": ["./src/academic.ts"],
       "@sdjupocket/sdk/schedule": ["./src/schedule.ts"],
       "@sdjupocket/sdk/schedule/workspace": ["./src/workspace.ts"]
     }
